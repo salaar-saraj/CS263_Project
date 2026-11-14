@@ -26,6 +26,7 @@ prefix sums of a single cold call sequence, capped by `--budget` seconds.
 python -m benchmarks.sweep --grid quick      # ~30 s
 python -m benchmarks.sweep --grid full       # V up to 1e6, E/V in {2,10,50}, 5 trials
 python -m benchmarks.summarize results/sweep_full/results.csv
+python -m benchmarks.evaluate                # fit cost model, test selector
 ```
 
 Each sweep writes `results/sweep_<grid>/results.csv` plus `metadata.json`
@@ -41,9 +42,12 @@ unevenly across backends (JIT more than NumPy), which skews break-even points.
 - `src/graph_runtime/graph.py`: reproducible CSR graph generation.
 - `src/graph_runtime/kernels.py`: Python, NumPy, and Numba implementations.
 - `src/graph_runtime/selector.py`: estimated-total-cost decision rule.
+- `src/graph_runtime/costmodel.py`: latency/compile-cost model fitted from sweep rows.
+- `src/graph_runtime/runtime.py`: `AdaptiveRuntime`, which plans a backend per workload.
 - `benchmarks/run.py`: correctness check and single-workload timing harness.
 - `benchmarks/sweep.py`: fresh-process sweep over the workload grid.
 - `benchmarks/summarize.py`: medians, break-even calls, and winners per workload.
+- `benchmarks/evaluate.py`: held-out evaluation of the cost model and selector.
 - `tests/`: backend agreement, edge cases, and selector decisions.
 - `docs/experiment-plan.md`: methodology and remaining research work.
 - `results/`: generated measurements, ignored by Git.
@@ -55,8 +59,12 @@ For N expected calls, choose JIT when:
 `compile_cost + N * jit_latency < N * numpy_latency`
 
 Set compilation cost to zero when the required signature is already compiled.
-`selector.py` implements this rule but still takes hand-supplied cost
-estimates; learning them from measurements is the next milestone.
+`costmodel.py` learns the costs from sweep measurements: steady latency as
+`a + b·V + c·E` per backend (nonnegative, fitted for relative error) and
+compile cost as a per-operation constant. `AdaptiveRuntime.plan` checks
+whether Numba has already compiled the kernel, applies the rule once per
+workload, and returns the kernel to call. Deciding once rather than per call
+matters: planning costs ~1 µs, more than a small degree-count call.
 
 ## Progress
 
@@ -65,8 +73,9 @@ estimates; learning them from measurements is the next milestone.
 | 1 | Environment, kernels (Python / NumPy / Numba), correctness tests | ✅ Done |
 | 2 | Cold-start benchmark harness, fresh-process sweep, summary script | ✅ Done |
 | 2b | Full sweep: 2 ops × 5 sizes × 3 densities × 5 trials (150 runs) | ✅ Done |
-| 3 | Calibrated cost model + automatic dispatch | 🔲 Next |
-| 4 | Selector evaluation vs fixed strategies and oracle; plots | 🔲 |
+| 3 | Calibrated cost model + automatic dispatch | ✅ Done |
+| 4a | Held-out selector evaluation vs fixed strategies and oracle | ✅ Done |
+| 4b | End-to-end selector runs, broader held-out set, plots | 🔲 Next |
 | 5 | Literature survey, report, demo | 🔲 |
 
 ## Results so far
@@ -133,6 +142,34 @@ call count.
   several NumPy passes and temporaries that a fused loop avoids; degree
   counting does not.
 
+### Cost-aware selector on held-out workloads
+
+The cost model is fitted on V ∈ {100, 10⁴, 10⁶} (trials 0–2) and tested on
+V ∈ {10³, 10⁵} (trials 3–4), so no test timing is used for fitting. Each
+test case is a workload plus a call count N ∈ {1, 10, 100, 1000}: 12
+workloads × 4 = 48 cases. The selector is charged the measured cold total of
+the backend it picks, plus its planning overhead.
+
+| Strategy | Time vs oracle (geo. mean) | Worst case | Summed time |
+|---|---|---|---|
+| **Cost-aware selector** | **1.01×** | **1.05×** | **5.53 s** |
+| Always NumPy | 1.16× | 8.11× | 31.31 s |
+| Always JIT | 89.89× | 5,872× | 10.11 s |
+| Oracle (best per case) | 1.00× | 1.00× | 5.53 s |
+
+- The selector picked the oracle's backend in **48/48** cases. Its only
+  loss is the ~1 µs planning overhead, which is the 1.05× worst case on the
+  tiniest workloads.
+- Predicted break-even points track measured ones for aggregation (e.g. 38
+  predicted vs 36 measured at V = 10⁵, E = 10⁶; 8 vs 7 at E = 5×10⁶).
+- Latency prediction error is 6–9% (median) except JIT aggregation (27%),
+  whose cost depends on memory behavior that a linear model only roughly
+  captures. Those errors did not change any decision, because the winner is
+  usually decided by a wide margin.
+
+Full report: `results/evaluation/report.md` after running
+`python -m benchmarks.evaluate`.
+
 ### Measurement lessons
 
 - The Numba version of the degree kernel was originally a list comprehension,
@@ -144,15 +181,13 @@ call count.
 
 ## Next steps
 
-1. **Calibrate a cost model.** Fit per-backend latency as `a + b·V + c·E` and
-   compile cost as a constant from a subset of sweep sizes, then check
-   prediction error on held-out sizes and seeds.
-2. **Automatic dispatch.** Add a runtime entry point that predicts costs,
-   calls `choose_backend`, remembers which signatures are compiled, and
-   counts its own overhead.
-3. **Evaluate the selector.** Compare always-NumPy, always-JIT, the selector,
-   and a measured oracle; report total time, regret versus the oracle, and
-   break-even accuracy.
+1. **End-to-end runs.** Run `AdaptiveRuntime` itself in fresh processes and
+   confirm its real totals match the replayed evaluation.
+2. **Harder held-out set.** Test sizes outside the training range
+   (extrapolation), new densities, and workloads near break-even, where a
+   wrong prediction actually costs time.
+3. **Calibration cost.** Measure how few calibration runs the model needs,
+   and report that cost alongside the savings.
 4. **Plots.** Total time vs. call count (the crossover) and a winner heatmap
    over V × E/V.
 5. **Extensions if time allows.** Vector features (V×F, closer to GNNs),
