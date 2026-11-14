@@ -27,6 +27,7 @@ python -m benchmarks.sweep --grid quick      # ~30 s
 python -m benchmarks.sweep --grid full       # V up to 1e6, E/V in {2,10,50}, 5 trials
 python -m benchmarks.summarize results/sweep_full/results.csv
 python -m benchmarks.evaluate                # fit cost model, test selector
+python -m benchmarks.endtoend                # real AdaptiveRuntime runs (~20 min)
 ```
 
 Each sweep writes `results/sweep_<grid>/results.csv` plus `metadata.json`
@@ -48,6 +49,7 @@ unevenly across backends (JIT more than NumPy), which skews break-even points.
 - `benchmarks/sweep.py`: fresh-process sweep over the workload grid.
 - `benchmarks/summarize.py`: medians, break-even calls, and winners per workload.
 - `benchmarks/evaluate.py`: held-out evaluation of the cost model and selector.
+- `benchmarks/endtoend.py`: fresh-process runs of `AdaptiveRuntime` on unseen workloads.
 - `tests/`: backend agreement, edge cases, and selector decisions.
 - `docs/experiment-plan.md`: methodology and remaining research work.
 - `results/`: generated measurements, ignored by Git.
@@ -75,7 +77,8 @@ matters: planning costs ~1 µs, more than a small degree-count call.
 | 2b | Full sweep: 2 ops × 5 sizes × 3 densities × 5 trials (150 runs) | ✅ Done |
 | 3 | Calibrated cost model + automatic dispatch | ✅ Done |
 | 4a | Held-out selector evaluation vs fixed strategies and oracle | ✅ Done |
-| 4b | End-to-end selector runs, broader held-out set, plots | 🔲 Next |
+| 4b | End-to-end selector runs on unseen sizes, densities, near break-even | ✅ Done |
+| 4c | Calibration cost, plots | 🔲 Next |
 | 5 | Literature survey, report, demo | 🔲 |
 
 ## Results so far
@@ -170,6 +173,39 @@ the backend it picks, plus its planning overhead.
 Full report: `results/evaluation/report.md` after running
 `python -m benchmarks.evaluate`.
 
+### End-to-end: the real runtime on unseen workloads
+
+Here `AdaptiveRuntime` itself runs, each strategy in its own fresh process
+(cold JIT), 3 trials per case (median shown). The workloads are harder than
+the held-out test above:
+
+- **New densities**: E/V = 5 and 25, absent from the sweep.
+- **Extrapolation**: V = 30 and V = 3×10⁶, outside the training range.
+- **Near break-even**: for each workload, N at half and double the model's
+  predicted break-even, where a wrong guess costs time.
+
+43 cases (8 workloads × 4–6 call counts), 387 processes, using the cost model
+fitted only on the training split.
+
+| Strategy | Time vs best fixed backend (geo. mean) | Worst case |
+|---|---|---|
+| **Adaptive runtime** | **1.02×** | **1.55×** |
+| Always NumPy | 1.37× | 5.46× |
+| Always JIT | 4.71× | 7,216× |
+
+- **41/43 correct picks.** Both misses were near-ties costing about 1%:
+  V = 3×10⁶, E = 3×10⁷ at N = 1 (NumPy 0.171 s vs JIT 0.168 s), and degree
+  counting at 79,108 calls, where JIT and NumPy differ by about 1%.
+- **Break-even predictions held up.** In 6 of 7 aggregation workloads, NumPy
+  won at half the predicted break-even and JIT won at double it, including
+  both sizes outside the training range. In the seventh (V = 3×10⁶,
+  E = 3×10⁷), JIT already edges out NumPy at N = 1, the near-tie above.
+- **Overhead is visible only on microsecond workloads.** The 1.55× worst case
+  is V = 30 with one call: 26 µs vs 17 µs. The first planning call in a fresh
+  process costs ~10 µs; it disappears by 100 calls.
+
+Full table: `results/endtoend/report.md`.
+
 ### Measurement lessons
 
 - The Numba version of the degree kernel was originally a list comprehension,
@@ -177,20 +213,19 @@ Full report: `results/evaluation/report.md` after running
   kernel quality directly changes conclusions.
 - A sweep run as a macOS background job measured large workloads up to 2.7×
   slower, and JIT more than NumPy. Those results were discarded; all numbers
-  above come from foreground runs.
+  above come from foreground runs. (The end-to-end run was briefly moved to
+  the background by a tool timeout; the affected workload was discarded and
+  rerun in the foreground.)
 
 ## Next steps
 
-1. **End-to-end runs.** Run `AdaptiveRuntime` itself in fresh processes and
-   confirm its real totals match the replayed evaluation.
-2. **Harder held-out set.** Test sizes outside the training range
-   (extrapolation), new densities, and workloads near break-even, where a
-   wrong prediction actually costs time.
-3. **Calibration cost.** Measure how few calibration runs the model needs,
+1. **Calibration cost.** Measure how few calibration runs the model needs,
    and report that cost alongside the savings.
-4. **Plots.** Total time vs. call count (the crossover) and a winner heatmap
+2. **Other graph shapes.** All graphs so far are uniform random. Test skewed
+   (power-law) degree distributions, which change memory access patterns.
+3. **Plots.** Total time vs. call count (the crossover) and a winner heatmap
    over V × E/V.
-5. **Extensions if time allows.** Vector features (V×F, closer to GNNs),
+4. **Extensions if time allows.** Vector features (V×F, closer to GNNs),
    `parallel=True` in Numba, and online re-estimation of costs during a run.
-6. **Write-up.** Literature survey (Numba, PyPy, CPython's JIT, tiered JVM/V8
+5. **Write-up.** Literature survey (Numba, PyPy, CPython's JIT, tiered JVM/V8
    compilation, GNN scatter/gather kernels), report, and demo.
