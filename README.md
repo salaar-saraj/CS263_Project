@@ -13,7 +13,10 @@ cost. Python is the correctness baseline; NumPy and Numba are selection targets.
 - Without knowing the call count in advance, a **ski-rental** policy (run NumPy
   until the extra time spent equals one compilation, then switch) stays within
   its 2× guarantee (worst 1.74× measured), while fixed call-count thresholds
-  like tiered JITs use reach 46× (measured) to 990× (replayed).
+  like tiered JITs use reach 50× (measured) to 990× (replayed).
+- **Compiling in a background process** cuts the longest pause from ~135 ms
+  to ~55 ms (2.4× shorter), at the price of 5–11% more total time:
+  responsiveness, not throughput, is what background compilation buys here.
 
 ![Online policies vs best fixed backend](docs/figures/online.svg)
 
@@ -43,7 +46,8 @@ python -m benchmarks.sweep --grid full       # V up to 1e6, E/V in {2,10,50}, 5 
 python -m benchmarks.summarize results/sweep_full/results.csv
 python -m benchmarks.evaluate                # fit cost model, test selector
 python -m benchmarks.endtoend                # real AdaptiveRuntime runs (~20 min)
-python -m benchmarks.endtoend --suite online # policies not told N (~6 min)
+python -m benchmarks.endtoend --suite online # policies not told N (~7 min)
+python -m benchmarks.pauses                  # pause lengths, inline vs background (~1 min)
 python -m benchmarks.plots                   # README figures -> docs/figures/
 ```
 
@@ -63,7 +67,8 @@ unevenly across backends (JIT more than NumPy), which skews break-even points.
 - `src/graph_runtime/kernels.py`: Python, NumPy, and Numba implementations.
 - `src/graph_runtime/selector.py`: estimated-total-cost decision rule.
 - `src/graph_runtime/costmodel.py`: latency/compile-cost model fitted from sweep rows.
-- `src/graph_runtime/calibrate.py`: ~5.5 s on-machine calibration (no sweep needed).
+- `src/graph_runtime/calibrate.py`: ~8 s on-machine calibration (no sweep needed).
+- `src/graph_runtime/background.py`: compile in a child process via Numba's disk cache.
 - `src/graph_runtime/runtime.py`: `AdaptiveRuntime` (told N) and `OnlineRuntime`
   (ski-rental or fixed-threshold switching, not told N).
 - `benchmarks/run.py`: correctness check and single-workload timing harness.
@@ -71,6 +76,7 @@ unevenly across backends (JIT more than NumPy), which skews break-even points.
 - `benchmarks/summarize.py`: medians, break-even calls, and winners per workload.
 - `benchmarks/evaluate.py`: held-out evaluation of the cost model and selector.
 - `benchmarks/endtoend.py`: fresh-process runs of both runtimes on unseen workloads.
+- `benchmarks/pauses.py`: longest single-call pause, inline vs background compilation.
 - `benchmarks/plots.py`: figures for this README, plus the policy replay summary.
 - `docs/figures/`: generated SVG figures (committed).
 - `demo.py`: three scenarios showing when the runtime does and does not compile.
@@ -106,6 +112,17 @@ either:
 - **a fixed counter** (`fixed_threshold`): the same number of calls for every
   workload, like the invocation counters in tiered JIT compilers.
 
+With `background=True`, compilation runs in a child process (`background.py`)
+that writes Numba's on-disk cache; the main process keeps calling NumPy and
+later loads the compiled code instead of compiling it. Two cost-aware decisions
+replace one:
+
+- **Spawn** the compiler once the predicted NumPy time spent so far exceeds the
+  cost of spawning a process (~1.5 ms).
+- **Switch** to JIT once ski rental says so, using the cost of loading from the
+  cache (~52 ms) in place of the compile cost, and only after the child has
+  finished.
+
 ## Progress
 
 | | Milestone | Status |
@@ -120,7 +137,7 @@ either:
 | 4d | README figures | ✅ Done |
 | 4e | Calibration cost, trial uncertainty, updated experiment plan | ✅ Done |
 | 4f | Demo script | ✅ Done |
-| 4g | Background compilation | 🟡 Feasibility confirmed; in progress |
+| 4g | Background compilation: total time and pause lengths | ✅ Done |
 | 5 | Literature survey, report, demo | 🔲 |
 
 ## Results so far
@@ -283,15 +300,17 @@ workloads, using measured first-call and steady latencies:
 | Always JIT | no | 5,749× | 9.81× |
 
 **Measured** end to end in fresh processes on unseen workloads (E/V = 5 and
-25, V from 30 to 3×10⁵, N from 1 to 10⁴): 22 cases, 330 processes, 3 trials:
+25, V from 30 to 3×10⁵, N from 1 to 10⁴): 22 cases × 6 policies × 3 trials =
+396 processes, using the quick-calibrated model:
 
 | Policy | Worst case vs best fixed | Geo. mean |
 |---|---|---|
-| **Ski rental** | **1.74×** | **1.09×** |
-| Counter, 1,000 calls | 5.25× | 1.39× |
-| Counter, 100 calls | 46.2× | 1.62× |
-| Always NumPy | 5.16× | 1.33× |
-| Always JIT | 7,569× | 13.89× |
+| **Ski rental** | **1.74×** | **1.10×** |
+| Ski rental, background compile (next section) | 2.04× | 1.19× |
+| Counter, 1,000 calls | 5.31× | 1.40× |
+| Counter, 100 calls | 50.2× | 1.56× |
+| Always NumPy | 5.25× | 1.34× |
+| Always JIT | 8,997× | 14.36× |
 
 What this shows (see the figure at the top):
 
@@ -306,19 +325,59 @@ What this shows (see the figure at the top):
   single threshold fits all workloads; the threshold has to depend on the
   workload's costs.
 - **Not knowing N costs little on average.** Ski rental averages 1.07×
-  (replay) and 1.09× (measured), against 1.00× for the selector that is told N.
-- The measured 1.48× for ski rental on V = 30 with one call is overhead on a
+  (replay) and 1.10× (measured), against 1.00× for the selector that is told N.
+- The measured 1.65× for ski rental on V = 30 with one call is overhead on a
   17 µs workload (the switching wrapper and first-call planning), not a wrong
   decision.
 
 Full table: `results/online/report.md`.
 
+### Background compilation: shorter pauses, not less total time
+
+Production JIT runtimes compile in background threads. Python's GIL rules out
+a thread doing real work in parallel here, so `OnlineRuntime(background=True)`
+uses a child process instead. The child compiles into Numba's on-disk cache;
+the main process keeps running NumPy, then loads the cached code. Calibration
+measures the costs involved (each in a fresh process with an empty cache):
+
+| Cost | Inline compile | Background compile |
+|---|---|---|
+| Main thread blocked for | ~136 ms (compile) | ~52 ms (load from cache) + ~1.5 ms (spawn) |
+| JIT available after | ~136 ms | ~280 ms (child must start Python and import Numba) |
+
+Measured end to end (online suite above, same session, 3 trials):
+
+| Policy | Worst case vs best fixed | Geo. mean |
+|---|---|---|
+| Ski rental, inline compile | 1.74× | 1.10× |
+| Ski rental, background compile | 2.04× | 1.19× |
+
+![Inline vs background compilation: total time and longest pause](docs/figures/pauses.svg)
+
+- **Total time gets slightly worse.** JIT becomes available ~150 ms later, and
+  those extra NumPy calls cost more than the ~80 ms of blocking saved. Spawning
+  a compiler that ends up unused also costs 1–3 ms, which shows on small runs
+  (2.04× worst case: V = 30, 1,000 calls, 5.8 ms vs 2.9 ms).
+- **The longest pause gets much shorter.** In every workload the longest single
+  call drops from 133–138 ms to 52–59 ms (`benchmarks/pauses.py`), because the
+  program never waits for compilation, only for loading the result. For a
+  latency-sensitive program, such as one serving requests, that matters more
+  than total time; it is the same trade production runtimes make.
+- **What limits it:** the remaining ~52 ms is the same for both operations,
+  so it is mostly Numba's one-time setup in the main process, not the kernel.
+  The ~280 ms delay is mostly the child starting Python and importing Numba.
+  A long-lived compile server, or warming Numba up at program start, would
+  attack both; that is left as future work.
+
+Full table: `results/pauses/report.md`.
+
 ### Calibration cost
 
 The cost model needs only a handful of measurements. `calibrate.py` times 5
 warm calls per backend on 6 graphs, and measures each compile cost as the
-median of 3 fresh processes. That takes **~5.5 s**, against ~10 minutes for
-the full sweep, and its model performs the same on held-out workloads:
+median of 3 fresh processes. That takes **~5.5 s** (~8 s including the
+background-compilation costs), against ~10 minutes for the full sweep, and its
+model performs the same on held-out workloads:
 
 | Model source | Time | Held-out picks | Ski-rental worst / mean (replay) |
 |---|---|---|---|
@@ -343,22 +402,15 @@ so timing two operations in one process overstated the first one (230 ms vs
 
 ## Next steps
 
-1. **Background compilation (in progress).** Compile the JIT kernel in a
-   separate process, through Numba's on-disk cache, while NumPy keeps serving
-   calls. A feasibility probe (V = 3×10⁵, E = 3×10⁶, 3 runs) found:
-   - The main thread's pause drops from ~135 ms (compile) to **~54 ms**
-     (loading from the cache).
-   - The background compile takes ~340 ms of wall time on another core,
-     while NumPy keeps running only ~5% slower.
+1. **Write-up.** Literature survey (Numba, PyPy, CPython's JIT, tiered JVM/V8
+   compilation and background compilation, ski rental and online algorithms,
+   GNN scatter/gather kernels), report, and demo.
 
-   Planned policy: start compiling in the background on the first call, then
-   apply ski rental using the 54 ms load cost instead of the compile cost.
-2. **Calibration cost.** Measure how few calibration runs the model needs,
-   and report that cost alongside the savings.
+Future work, not planned for this project:
+
+2. **A long-lived compile server** (or warming up Numba at program start) to
+   remove most of background compilation's ~280 ms delay and ~52 ms load.
 3. **Other graph shapes.** All graphs so far are uniform random. Test skewed
    (power-law) degree distributions, which change memory access patterns.
-4. **Extensions if time allows.** Vector features (V×F, closer to GNNs),
+4. **Other extensions.** Vector features (V×F, closer to GNNs),
    `parallel=True` in Numba, and online re-estimation of costs during a run.
-5. **Write-up.** Literature survey (Numba, PyPy, CPython's JIT, tiered JVM/V8
-   compilation, ski rental and online algorithms, GNN scatter/gather kernels),
-   report, and demo.

@@ -62,10 +62,13 @@ Apple M5 machine, single-threaded, in foreground processes.
 
 8. **Online selection without knowing N.** Ski rental (switch at the cost
    model's break-even) vs fixed call-count thresholds. Ski rental's worst case
-   is 1.74× measured and 2.03× replayed; fixed counters reach 46× and 990×.
+   is 1.74× measured and 2.03× replayed; fixed counters reach 50× and 990×.
 
-9. **Background compilation** (in progress): compile in another process
-   while NumPy serves calls.
+9. **Background compilation.** A child process compiles into Numba's disk
+   cache while NumPy serves calls; spawn and switch are each ski-rental
+   decisions. Longest pause 133–138 ms → 52–59 ms; total time +5–11%
+   (geo. mean 1.19× vs 1.10× for inline ski rental). The JIT arrives ~150 ms
+   later because the child must start Python and import Numba.
 
 ## Notes
 

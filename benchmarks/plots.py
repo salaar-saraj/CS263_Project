@@ -4,12 +4,14 @@ Figures:
   crossover.svg   cold total time vs calls, NumPy vs JIT, small vs large graph
   breakeven.svg   measured break-even calls over V x E/V (aggregation)
   online.svg      replayed policies that are not told N, vs best fixed backend
+  pauses.svg      inline vs background compilation: total time and longest pause
 
 Replay uses measured first-call and steady medians: k NumPy calls cost
 first + (k-1)*steady, then JIT's first call (compile included) and steady calls.
 Requires the `plots` extra: pip install -e '.[plots]'.
 """
 import argparse
+import json
 from collections import defaultdict
 from pathlib import Path
 from statistics import median
@@ -167,6 +169,42 @@ def online(stats, model, out):
     plt.close(fig)
 
 
+def pauses(path, out):
+    data = json.loads(path.read_text())
+    by_key = {(d["nodes"], d["edges"], d["calls"], d["strategy"]): d["runs"] for d in data}
+    workloads = sorted({k[:3] for k in by_key}, key=lambda k: (k[1], k[0]))
+    series = [("ski", "compile inline (ski rental)", SERIES[0]),
+              ("bg-ski", "compile in background (ski rental)", SERIES[1])]
+    fig, axes = plt.subplots(1, 2, figsize=(10, 3.4), sharey=True)
+    y = np.arange(len(workloads))
+    height = 0.36
+    for ax, metric, title in ((axes[0], "total", "Total time"),
+                              (axes[1], "max_pause", "Longest single call (pause)")):
+        for i, (strategy, name, color) in enumerate(series):
+            values = [median(r[metric] for r in by_key[(*w, strategy)]) * 1e3 for w in workloads]
+            offset = (0.5 - i) * (height + 0.04)  # first series on top, matching the legend
+            ax.barh(y + offset, values, height=height, color=color, label=name)
+            for yi, v in zip(y + offset, values):
+                ax.annotate(f"{v:,.0f} ms", (v, yi), xytext=(4, 0), textcoords="offset points",
+                            va="center", fontsize=8.5, color=INK_2)
+        ax.set_title(title)
+        ax.set_xlabel("ms")
+        ax.grid(axis="y", visible=False)
+        ax.set_axisbelow(True)
+        ax.tick_params(axis="y", length=0)
+        ax.set_xlim(0, ax.get_xlim()[1] * 1.15)
+    axes[0].set_yticks(y, [f"V = {v:,}, E = {e:,}\n{n:,} calls" for v, e, n in workloads])
+    handles, labels = axes[0].get_legend_handles_labels()
+    fig.legend(handles, labels, loc="upper center", ncol=2, frameon=False,
+               bbox_to_anchor=(0.5, 1.07), fontsize=9.5)
+    fig.text(0.5, -0.04, "Median of 3 fresh-process trials.  Background compilation finishes ~5–11% "
+             "later in total but never blocks for the compile, only to load the compiled code.",
+             ha="center", color=INK_2, fontsize=9)
+    fig.tight_layout()
+    fig.savefig(out, bbox_inches="tight", metadata={"Date": None})
+    plt.close(fig)
+
+
 def measured_break_even_from(s):
     gain = s["numpy"][1] - s["jit"][1]
     return int(1 + (s["jit"][0] - s["numpy"][0]) / gain) + 1
@@ -198,6 +236,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--sweep", type=Path, default=Path("results/sweep_full/results.csv"))
     parser.add_argument("--model", type=Path, default=Path("results/evaluation/costmodel.json"))
+    parser.add_argument("--pauses", type=Path, default=Path("results/pauses/results.json"))
     parser.add_argument("--out-dir", type=Path, default=Path("docs/figures"))
     args = parser.parse_args()
     rows = [r for r in read_rows(args.sweep) if r["backend"] in ("numpy", "jit")]
@@ -207,6 +246,8 @@ def main():
     crossover(stats, args.out_dir / "crossover.svg")
     breakeven(groups, args.out_dir / "breakeven.svg")
     online(stats, model, args.out_dir / "online.svg")
+    if args.pauses.exists():
+        pauses(args.pauses, args.out_dir / "pauses.svg")
     replay_summary(stats, model)
     print(f"Wrote figures to {args.out_dir}")
 

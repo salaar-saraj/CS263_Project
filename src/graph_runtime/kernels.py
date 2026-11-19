@@ -43,3 +43,8 @@ KERNELS = {
     "degree": {"python": degree_python, "numpy": degree_numpy, "jit": degree_jit},
     "aggregate": {"python": aggregate_python, "numpy": aggregate_numpy, "jit": aggregate_jit},
 }
+
+# Disk-cached twins for background compilation (background.py): another process
+# compiles these into Numba's cache, and this process loads the result.
+CACHED_JIT = {"degree": njit(cache=True)(degree_python),
+              "aggregate": njit(cache=True)(aggregate_python)}

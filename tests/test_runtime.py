@@ -1,4 +1,5 @@
 import numpy as np
+from graph_runtime.background import BackgroundCompile
 from graph_runtime.calibrate import calibrate
 from graph_runtime.costmodel import CostModel, fit_nonnegative
 from graph_runtime.graph import random_graph
@@ -76,3 +77,25 @@ def test_quick_calibration_produces_usable_model():
     for op in KERNELS:
         cost = model.estimate(op, 1000, 10_000)
         assert cost.compile_seconds > 0 and cost.numpy_seconds > 0
+
+
+def test_background_compile_finishes(monkeypatch, tmp_path):
+    monkeypatch.setenv("NUMBA_CACHE_DIR", str(tmp_path))  # read by the child process
+    job = BackgroundCompile("degree")
+    job.process.wait(timeout=60)
+    assert job.ready() and any(tmp_path.rglob("*.nbi"))
+
+
+def test_background_runtime_is_correct_and_cleans_up():
+    m = model()
+    m.background = dict(spawn_seconds=1e-9, load_seconds={"aggregate": 0.01},
+                        ready_seconds={"aggregate": 0.3})
+    runtime = OnlineRuntime(m, background=True)
+    graph = random_graph(1000, 10_000)
+    features = np.random.default_rng(0).random(1000)
+    expected = KERNELS["aggregate"]["numpy"](graph.indptr, graph.indices, features)
+    fn = runtime.kernel("aggregate", graph)
+    for _ in range(5):
+        np.testing.assert_allclose(fn(graph.indptr, graph.indices, features), expected)
+    runtime.close()
+    assert all(job.process.poll() is not None for job in runtime.jobs)

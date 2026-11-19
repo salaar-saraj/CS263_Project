@@ -7,7 +7,7 @@ steady latency. Models are only valid for the machine that produced the rows.
 """
 import csv
 import json
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from statistics import median
 import numpy as np
@@ -33,6 +33,9 @@ def fit_nonnegative(X, y):
 class CostModel:
     latency: dict  # operation -> backend -> [a, b, c]
     compile_seconds: dict  # operation -> seconds
+    # Background compilation (calibrate.py): spawn_seconds, plus per operation
+    # load_seconds (first call from Numba's cache) and ready_seconds (spawn to done).
+    background: dict = field(default_factory=dict)
 
     def predict(self, operation, backend, num_nodes, num_edges):
         a, b, c = self.latency[operation][backend]
@@ -62,12 +65,13 @@ class CostModel:
 
     def save(self, path):
         Path(path).write_text(json.dumps(dict(features=FEATURES, latency=self.latency,
-                                              compile_seconds=self.compile_seconds), indent=2))
+                                              compile_seconds=self.compile_seconds,
+                                              background=self.background), indent=2))
 
     @classmethod
     def load(cls, path):
         data = json.loads(Path(path).read_text())
-        return cls(data["latency"], data["compile_seconds"])
+        return cls(data["latency"], data["compile_seconds"], data.get("background", {}))
 
 
 def read_rows(path):

@@ -11,6 +11,10 @@ one fitted by benchmarks.evaluate on the training split only.
 `--suite online` instead runs policies that are not told N: ski-rental
 (switch to JIT at the cost model's threshold) and fixed call-count thresholds
 (counter-100, counter-1000), plus the fixed backends for reference.
+bg-ski is ski rental with background compilation (OnlineRuntime(background=True)).
+The online suite uses the quick-calibrated model (graph_runtime.calibrate),
+which includes background-compilation costs. Every process gets an empty
+NUMBA_CACHE_DIR, so no run can reuse code compiled by another.
 """
 import argparse
 import csv
@@ -18,6 +22,7 @@ import json
 import os
 import subprocess
 import sys
+import tempfile
 from collections import defaultdict
 from pathlib import Path
 from statistics import geometric_mean, median
@@ -33,12 +38,14 @@ WORKLOADS = [  # (operation, nodes, average degree)
 ]
 SUITES = {
     "endtoend": dict(workloads=WORKLOADS, calls=(1, 10, 100, 1000), break_even_calls=True,
-                     strategies=("adaptive", "numpy", "jit")),
+                     strategies=("adaptive", "numpy", "jit"),
+                     model=Path("results/evaluation/costmodel.json")),
     "online": dict(workloads=[("aggregate", 30, 10), ("aggregate", 30_000, 5),
                               ("aggregate", 300_000, 5), ("aggregate", 300_000, 25),
                               ("degree", 300_000, 10)],
                    calls=(1, 10, 100, 1000, 10_000), break_even_calls=False,
-                   strategies=("numpy", "jit", "ski", "counter-100", "counter-1000")),
+                   strategies=("numpy", "jit", "ski", "bg-ski", "counter-100", "counter-1000"),
+                   model=Path("results/costmodel_quick.json")),
 }
 MAX_PREDICTED_SECONDS = 15.0  # skip cases whose slower fixed strategy would exceed this
 SEED_OFFSET = 100
@@ -49,7 +56,7 @@ THREAD_ENV = {k: "1" for k in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS",
 def worker(op, nodes, edges, calls, strategy, seed, model_path):
     from graph_runtime.costmodel import CostModel
     from graph_runtime.graph import random_graph
-    from graph_runtime.kernels import KERNELS
+    from graph_runtime.kernels import CACHED_JIT, KERNELS
     from graph_runtime.runtime import AdaptiveRuntime, OnlineRuntime
     graph = random_graph(nodes, edges, seed=seed)
     args = (graph.indptr, graph.indices)
@@ -60,6 +67,8 @@ def worker(op, nodes, edges, calls, strategy, seed, model_path):
     online = None
     if strategy == "ski":
         online = OnlineRuntime(model)
+    elif strategy == "bg-ski":
+        online = OnlineRuntime(model, background=True)
     elif strategy.startswith("counter-"):
         online = OnlineRuntime(model, fixed_threshold=int(strategy.split("-")[1]))
     start = perf_counter()
@@ -72,11 +81,14 @@ def worker(op, nodes, edges, calls, strategy, seed, model_path):
     for _ in range(calls):
         result = fn(*args)
     elapsed = perf_counter() - start
+    if online:
+        online.close()  # stop an unfinished compiler before the next run starts
     np.testing.assert_allclose(result, KERNELS[op]["numpy"](*args))
     if strategy == "adaptive":
         backend = runtime.decisions[0].backend
     elif online:
-        backend = "jit" if KERNELS[op]["jit"].signatures else "numpy"  # backend at the end
+        compiled = KERNELS[op]["jit"].signatures or CACHED_JIT[op].signatures
+        backend = "jit" if compiled else "numpy"  # backend at the end
     else:
         backend = strategy
     print("RESULT " + json.dumps(dict(total_seconds=elapsed, backend=backend)))
@@ -138,7 +150,7 @@ def report(path, out, strategies):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--model", type=Path, default=Path("results/evaluation/costmodel.json"))
+    parser.add_argument("--model", type=Path, help="default: the suite's model")
     parser.add_argument("--suite", choices=SUITES, default="endtoend")
     parser.add_argument("--out-dir", type=Path)
     parser.add_argument("--trials", type=int, default=3)
@@ -151,8 +163,9 @@ def main():
         return worker(op, int(nodes), int(edges), int(calls), strategy, int(seed), args.model)
 
     from graph_runtime.costmodel import CostModel
-    model = CostModel.load(args.model)
     suite = SUITES[args.suite]
+    args.model = args.model or suite["model"]
+    model = CostModel.load(args.model)
     out_dir = args.out_dir or Path("results") / args.suite
     out_dir.mkdir(parents=True, exist_ok=True)
     output = out_dir / "results.csv"
@@ -175,7 +188,9 @@ def main():
             return
         cmd = [sys.executable, "-m", "benchmarks.endtoend", "--model", str(args.model),
                "--worker", op, str(nodes), str(edges), str(n), strategy, str(SEED_OFFSET + trial)]
-        out = subprocess.run(cmd, env=env, check=True, capture_output=True, text=True).stdout
+        with tempfile.TemporaryDirectory() as cache:
+            out = subprocess.run(cmd, env={**env, "NUMBA_CACHE_DIR": cache}, check=True,
+                                 capture_output=True, text=True).stdout
         result = json.loads(out.split("RESULT ", 1)[1])
         print(f"[{i}/{len(runs)}] {op} V={nodes} E={edges} N={n} {strategy}: "
               f"{result['total_seconds']:.4g} s ({result['backend']})", flush=True)
