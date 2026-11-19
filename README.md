@@ -3,6 +3,20 @@
 Class project investigating when Numba's execution speed repays compilation
 cost. Python is the correctness baseline; NumPy and Numba are selection targets.
 
+**Findings so far**
+
+- JIT compilation costs a fixed ~130 ms; after that, JIT neighbor aggregation
+  runs 2–10× faster than NumPy. Break-even ranges from **1 call to 70,000
+  calls** depending on graph size, so neither backend is right everywhere.
+- A cost model fitted on a few graph sizes picks the faster backend in 41/43
+  end-to-end cases on unseen graphs, within 2% of hindsight on average.
+- Without knowing the call count in advance, a **ski-rental** policy (run NumPy
+  until the extra time spent equals one compilation, then switch) stays within
+  its 2× guarantee (worst 1.74× measured), while fixed call-count thresholds
+  like tiered JITs use reach 46× (measured) to 990× (replayed).
+
+![Online policies vs best fixed backend](docs/figures/online.svg)
+
 ## Setup
 
 Requires Python 3.10+ (Numba does not support the macOS system Python 3.9;
@@ -11,7 +25,7 @@ Requires Python 3.10+ (Numba does not support the macOS system Python 3.9;
 ```sh
 python3.12 -m venv .venv
 source .venv/bin/activate
-python -m pip install -e '.[dev]'
+python -m pip install -e '.[dev,plots]'
 python -m pytest
 python -m benchmarks.run --operation aggregate --nodes 1000 --edges 10000
 ```
@@ -28,7 +42,11 @@ python -m benchmarks.sweep --grid full       # V up to 1e6, E/V in {2,10,50}, 5 
 python -m benchmarks.summarize results/sweep_full/results.csv
 python -m benchmarks.evaluate                # fit cost model, test selector
 python -m benchmarks.endtoend                # real AdaptiveRuntime runs (~20 min)
+python -m benchmarks.endtoend --suite online # policies not told N (~6 min)
+python -m benchmarks.plots                   # README figures -> docs/figures/
 ```
+
+Long runs accept `--max-seconds` to stop cleanly; rerunning resumes.
 
 Each sweep writes `results/sweep_<grid>/results.csv` plus `metadata.json`
 (versions, CPU, thread settings, git commit). Workloads run serially with
@@ -44,12 +62,15 @@ unevenly across backends (JIT more than NumPy), which skews break-even points.
 - `src/graph_runtime/kernels.py`: Python, NumPy, and Numba implementations.
 - `src/graph_runtime/selector.py`: estimated-total-cost decision rule.
 - `src/graph_runtime/costmodel.py`: latency/compile-cost model fitted from sweep rows.
-- `src/graph_runtime/runtime.py`: `AdaptiveRuntime`, which plans a backend per workload.
+- `src/graph_runtime/runtime.py`: `AdaptiveRuntime` (told N) and `OnlineRuntime`
+  (ski-rental or fixed-threshold switching, not told N).
 - `benchmarks/run.py`: correctness check and single-workload timing harness.
 - `benchmarks/sweep.py`: fresh-process sweep over the workload grid.
 - `benchmarks/summarize.py`: medians, break-even calls, and winners per workload.
 - `benchmarks/evaluate.py`: held-out evaluation of the cost model and selector.
-- `benchmarks/endtoend.py`: fresh-process runs of `AdaptiveRuntime` on unseen workloads.
+- `benchmarks/endtoend.py`: fresh-process runs of both runtimes on unseen workloads.
+- `benchmarks/plots.py`: figures for this README, plus the policy replay summary.
+- `docs/figures/`: generated SVG figures (committed).
 - `tests/`: backend agreement, edge cases, and selector decisions.
 - `docs/experiment-plan.md`: methodology and remaining research work.
 - `results/`: generated measurements, ignored by Git.
@@ -68,6 +89,17 @@ whether Numba has already compiled the kernel, applies the rule once per
 workload, and returns the kernel to call. Deciding once rather than per call
 matters: planning costs ~1 µs, more than a small degree-count call.
 
+A real program rarely knows N in advance. `OnlineRuntime` handles that case: it
+starts on NumPy and switches to JIT after a fixed number of calls, set by
+either:
+
+- **ski rental** (default): `ceil(compile_cost / (numpy_latency − jit_latency))`
+  calls, the point where the extra time spent on NumPy equals one compilation.
+  With accurate costs, this is guaranteed to finish within 2× of the best
+  choice made with hindsight, whatever N turns out to be.
+- **a fixed counter** (`fixed_threshold`): the same number of calls for every
+  workload, like the invocation counters in tiered JIT compilers.
+
 ## Progress
 
 | | Milestone | Status |
@@ -78,7 +110,9 @@ matters: planning costs ~1 µs, more than a small degree-count call.
 | 3 | Calibrated cost model + automatic dispatch | ✅ Done |
 | 4a | Held-out selector evaluation vs fixed strategies and oracle | ✅ Done |
 | 4b | End-to-end selector runs on unseen sizes, densities, near break-even | ✅ Done |
-| 4c | Calibration cost, plots | 🔲 Next |
+| 4c | Online selection when N is unknown: ski rental vs fixed counters | ✅ Done |
+| 4d | README figures | ✅ Done |
+| 4e | Background compilation, calibration cost, other graph shapes | 🔲 Next |
 | 5 | Literature survey, report, demo | 🔲 |
 
 ## Results so far
@@ -90,7 +124,11 @@ Reproduce with the commands under [Sweeps](#sweeps).
 ### Neighbor aggregation: JIT wins, but only once its compile cost is repaid
 
 Compiling the JIT kernel costs a roughly fixed **~130 ms**. After that it runs
-**2–10× faster** than NumPy per call:
+**2–10× faster** than NumPy per call. The two curves below cross where JIT's
+savings have repaid its compile cost, much later for a small graph than for a
+large one:
+
+![Cold total time vs calls, NumPy vs JIT](docs/figures/crossover.svg)
 
 | JIT speedup per call | E/V = 2 | E/V = 10 | E/V = 50 |
 |---|---|---|---|
@@ -102,7 +140,11 @@ Compiling the JIT kernel costs a roughly fixed **~130 ms**. After that it runs
 
 Whether that pays off depends on how many calls share the compile cost.
 **Break-even** is the number of calls after which cold JIT's total time beats
-NumPy's:
+NumPy's. It spans more than four orders of magnitude across the sweep:
+
+<img src="docs/figures/breakeven.svg" alt="Break-even calls by graph size and density" width="520">
+
+<details><summary>Break-even table</summary>
 
 | Break-even calls | E/V = 2 | E/V = 10 | E/V = 50 |
 |---|---|---|---|
@@ -111,6 +153,8 @@ NumPy's:
 | V = 10,000 | 3,006 | 361 | 68 |
 | V = 100,000 | 310 | 36 | 7 |
 | V = 1,000,000 | 31 | 4 | **1** |
+
+</details>
 
 The fastest backend for a given total workload (E/V = 10) therefore shifts
 from NumPy to JIT as graphs grow and calls increase:
@@ -206,6 +250,58 @@ fitted only on the training split.
 
 Full table: `results/endtoend/report.md`.
 
+### Online selection: when the call count is unknown
+
+Every result above told the selector N. Here, the policies only see calls as
+they happen:
+
+- **Ski rental:** uses the cost model to set a per-workload switch point.
+- **counter-100 and counter-1000:** switch after a fixed number of calls,
+  regardless of workload.
+
+**Replayed** over 400 call counts from 1 to 10⁵ on the 12 held-out sweep
+workloads, using measured first-call and steady latencies:
+
+| Policy | Knows N? | Worst case vs best fixed | Geo. mean |
+|---|---|---|---|
+| Told N in advance (`AdaptiveRuntime`) | yes | 1.25× | 1.00× |
+| **Ski rental (`OnlineRuntime`)** | **no** | **2.03×** | **1.07×** |
+| Counter, 1,000 calls | no | 116× | 1.95× |
+| Counter, 100 calls | no | 990× | 3.72× |
+| Always NumPy | no | 8.58× | 1.50× |
+| Always JIT | no | 5,749× | 9.81× |
+
+**Measured** end to end in fresh processes on unseen workloads (E/V = 5 and
+25, V from 30 to 3×10⁵, N from 1 to 10⁴): 22 cases, 330 processes, 3 trials:
+
+| Policy | Worst case vs best fixed | Geo. mean |
+|---|---|---|
+| **Ski rental** | **1.74×** | **1.09×** |
+| Counter, 1,000 calls | 5.25× | 1.39× |
+| Counter, 100 calls | 46.2× | 1.62× |
+| Always NumPy | 5.16× | 1.33× |
+| Always JIT | 7,569× | 13.89× |
+
+What this shows (see the figure at the top):
+
+- **Ski rental is the only policy without N whose worst case is bounded.** It
+  peaks just after the break-even point, as the theory predicts: it has paid
+  for both NumPy calls and a compilation. The replayed worst case of 2.03× is
+  slightly over the 2× bound because the cost model's estimates are not exact.
+- **Any fixed counter is wrong in both directions.** Counter-100 compiles too
+  early on small work (30× on V = 10³, E = 10⁴; 990× on tiny degree counts
+  where a call takes 1 µs). Counter-1000 compiles too late on large work (8× at
+  V = 10⁵, E = 5×10⁶). Break-even ranges from 1 to 70,000 calls here, so no
+  single threshold fits all workloads; the threshold has to depend on the
+  workload's costs.
+- **Not knowing N costs little on average.** Ski rental averages 1.07×
+  (replay) and 1.09× (measured), against 1.00× for the selector that is told N.
+- The measured 1.48× for ski rental on V = 30 with one call is overhead on a
+  17 µs workload (the switching wrapper and first-call planning), not a wrong
+  decision.
+
+Full table: `results/online/report.md`.
+
 ### Measurement lessons
 
 - The Numba version of the degree kernel was originally a list comprehension,
@@ -219,13 +315,17 @@ Full table: `results/endtoend/report.md`.
 
 ## Next steps
 
-1. **Calibration cost.** Measure how few calibration runs the model needs,
+1. **Background compilation.** Compile the JIT kernel in a separate process
+   (through Numba's on-disk cache) while NumPy keeps serving calls, then switch
+   when the compiled code is ready. That would remove most of ski rental's
+   tradeoff on a multi-core machine. The open question is how much loading
+   from the cache costs.
+2. **Calibration cost.** Measure how few calibration runs the model needs,
    and report that cost alongside the savings.
-2. **Other graph shapes.** All graphs so far are uniform random. Test skewed
+3. **Other graph shapes.** All graphs so far are uniform random. Test skewed
    (power-law) degree distributions, which change memory access patterns.
-3. **Plots.** Total time vs. call count (the crossover) and a winner heatmap
-   over V × E/V.
 4. **Extensions if time allows.** Vector features (V×F, closer to GNNs),
    `parallel=True` in Numba, and online re-estimation of costs during a run.
 5. **Write-up.** Literature survey (Numba, PyPy, CPython's JIT, tiered JVM/V8
-   compilation, GNN scatter/gather kernels), report, and demo.
+   compilation, ski rental and online algorithms, GNN scatter/gather kernels),
+   report, and demo.

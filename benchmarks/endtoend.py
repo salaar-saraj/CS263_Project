@@ -7,6 +7,10 @@ absent from the sweep (E/V = 5, 25), sizes outside the training range
 (V = 30, 3e6), and call counts near each predicted break-even, where a wrong
 prediction is costly. Graph seeds differ from the sweep's. The model is the
 one fitted by benchmarks.evaluate on the training split only.
+
+`--suite online` instead runs policies that are not told N: ski-rental
+(switch to JIT at the cost model's threshold) and fixed call-count thresholds
+(counter-100, counter-1000), plus the fixed backends for reference.
 """
 import argparse
 import csv
@@ -27,8 +31,15 @@ WORKLOADS = [  # (operation, nodes, average degree)
     ("aggregate", 3_000_000, 2), ("aggregate", 3_000_000, 10),  # above training range
     ("degree", 300_000, 10),
 ]
-BASE_CALLS = (1, 10, 100, 1000)
-STRATEGIES = ("adaptive", "numpy", "jit")
+SUITES = {
+    "endtoend": dict(workloads=WORKLOADS, calls=(1, 10, 100, 1000), break_even_calls=True,
+                     strategies=("adaptive", "numpy", "jit")),
+    "online": dict(workloads=[("aggregate", 30, 10), ("aggregate", 30_000, 5),
+                              ("aggregate", 300_000, 5), ("aggregate", 300_000, 25),
+                              ("degree", 300_000, 10)],
+                   calls=(1, 10, 100, 1000, 10_000), break_even_calls=False,
+                   strategies=("numpy", "jit", "ski", "counter-100", "counter-1000")),
+}
 MAX_PREDICTED_SECONDS = 15.0  # skip cases whose slower fixed strategy would exceed this
 SEED_OFFSET = 100
 THREAD_ENV = {k: "1" for k in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS",
@@ -39,29 +50,46 @@ def worker(op, nodes, edges, calls, strategy, seed, model_path):
     from graph_runtime.costmodel import CostModel
     from graph_runtime.graph import random_graph
     from graph_runtime.kernels import KERNELS
-    from graph_runtime.runtime import AdaptiveRuntime
+    from graph_runtime.runtime import AdaptiveRuntime, OnlineRuntime
     graph = random_graph(nodes, edges, seed=seed)
     args = (graph.indptr, graph.indices)
     if op == "aggregate":
         args += (np.random.default_rng(seed + 1).random(nodes),)
-    runtime = AdaptiveRuntime(CostModel.load(model_path))
+    model = CostModel.load(model_path)
+    runtime = AdaptiveRuntime(model)
+    online = None
+    if strategy == "ski":
+        online = OnlineRuntime(model)
+    elif strategy.startswith("counter-"):
+        online = OnlineRuntime(model, fixed_threshold=int(strategy.split("-")[1]))
     start = perf_counter()
-    fn = runtime.plan(op, graph, calls) if strategy == "adaptive" else KERNELS[op][strategy]
+    if strategy == "adaptive":
+        fn = runtime.plan(op, graph, calls)
+    elif online:
+        fn = online.kernel(op, graph)
+    else:
+        fn = KERNELS[op][strategy]
     for _ in range(calls):
         result = fn(*args)
     elapsed = perf_counter() - start
     np.testing.assert_allclose(result, KERNELS[op]["numpy"](*args))
-    backend = runtime.decisions[0].backend if strategy == "adaptive" else strategy
+    if strategy == "adaptive":
+        backend = runtime.decisions[0].backend
+    elif online:
+        backend = "jit" if KERNELS[op]["jit"].signatures else "numpy"  # backend at the end
+    else:
+        backend = strategy
     print("RESULT " + json.dumps(dict(total_seconds=elapsed, backend=backend)))
 
 
-def cases(model):
+def cases(model, suite):
     from benchmarks.evaluate import predicted_break_even
-    for op, nodes, degree in WORKLOADS:
+    for op, nodes, degree in suite["workloads"]:
         edges = nodes * degree
         cost = model.estimate(op, nodes, edges)
-        calls = set(BASE_CALLS)
-        if (be := predicted_break_even(cost)) is not None:
+        calls = set(suite["calls"])
+        be = predicted_break_even(cost)
+        if suite["break_even_calls"] and be is not None:
             calls |= {max(1, be // 2), be * 2}
         for n in sorted(calls):
             slowest = max(n * cost.numpy_seconds, cost.compile_seconds + n * cost.jit_seconds)
@@ -69,7 +97,7 @@ def cases(model):
                 yield op, nodes, edges, n, be
 
 
-def report(path, out):
+def report(path, out, strategies):
     groups = defaultdict(lambda: defaultdict(list))
     backends = {}
     with path.open() as file:
@@ -78,24 +106,25 @@ def report(path, out):
             groups[key][r["strategy"]].append(float(r["total_seconds"]))
             if r["strategy"] == "adaptive":
                 backends[key] = r["backend"]
-    lines = ["| op | V | E | N | NumPy | JIT | adaptive | picked | best | adaptive vs best |",
-             "|---|---|---|---|---|---|---|---|---|---|"]
-    ratios = {s: [] for s in STRATEGIES}
+    ratios = {s: [] for s in strategies}
+    lines = ["| op | V | E | N | " + " | ".join(strategies) + " | best fixed |",
+             "|---" * (5 + len(strategies)) + "|"]
     correct = 0
     for key in sorted(groups):
         t = {s: median(v) for s, v in groups[key].items()}
         best = min(("numpy", "jit"), key=t.get)
-        oracle = t[best]
-        for s in STRATEGIES:
-            ratios[s].append(t[s] / oracle)
-        correct += backends[key] == best
+        for s in strategies:
+            ratios[s].append(t[s] / t[best])
         op, nodes, edges, n = key
-        mark = "✓" if backends[key] == best else "✗"
-        lines.append(f"| {op} | {nodes:,} | {edges:,} | {n:,} | {t['numpy']:.4g} s | "
-                     f"{t['jit']:.4g} s | {t['adaptive']:.4g} s | {backends[key]} {mark} | "
-                     f"{best} | {t['adaptive'] / oracle:.2f}x |")
-    lines += ["", f"Adaptive picked the faster backend in {correct}/{len(groups)} cases.", "",
-              "| Strategy | time vs best (geo. mean) | worst case |", "|---|---|---|"]
+        cells = [f"{t[s]:.4g} s ({t[s] / t[best]:.2f}x)" for s in strategies]
+        if "adaptive" in strategies:
+            correct += backends[key] == best
+            cells[0] += " ✓" if backends[key] == best else " ✗"
+        lines.append(f"| {op} | {nodes:,} | {edges:,} | {n:,} | " + " | ".join(cells)
+                     + f" | {best} |")
+    if "adaptive" in strategies:
+        lines += ["", f"Adaptive picked the faster backend in {correct}/{len(groups)} cases."]
+    lines += ["", "| Strategy | time vs best fixed (geo. mean) | worst case |", "|---|---|---|"]
     lines += [f"| {s} | {geometric_mean(r):.2f}x | {max(r):.2f}x |" for s, r in ratios.items()]
     text = "\n".join(lines) + "\n"
     out.write_text(text)
@@ -105,8 +134,11 @@ def report(path, out):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--model", type=Path, default=Path("results/evaluation/costmodel.json"))
-    parser.add_argument("--out-dir", type=Path, default=Path("results/endtoend"))
+    parser.add_argument("--suite", choices=SUITES, default="endtoend")
+    parser.add_argument("--out-dir", type=Path)
     parser.add_argument("--trials", type=int, default=3)
+    parser.add_argument("--max-seconds", type=float, default=float("inf"),
+                        help="stop starting new runs after this long (rerun to resume)")
     parser.add_argument("--worker", nargs=6, metavar=("OP", "V", "E", "N", "STRATEGY", "SEED"))
     args = parser.parse_args()
     if args.worker:
@@ -115,20 +147,27 @@ def main():
 
     from graph_runtime.costmodel import CostModel
     model = CostModel.load(args.model)
-    args.out_dir.mkdir(parents=True, exist_ok=True)
-    output = args.out_dir / "results.csv"
+    suite = SUITES[args.suite]
+    out_dir = args.out_dir or Path("results") / args.suite
+    out_dir.mkdir(parents=True, exist_ok=True)
+    output = out_dir / "results.csv"
     done = set()
     if output.exists():
         with output.open() as file:
             done = {(r["operation"], int(r["nodes"]), int(r["edges"]), int(r["calls"]),
                      r["strategy"], int(r["trial"])) for r in csv.DictReader(file)}
-    runs = [(*c, s, t) for c in cases(model) for t in range(args.trials) for s in STRATEGIES]
+    runs = [(*c, s, t) for c in cases(model, suite) for t in range(args.trials)
+            for s in suite["strategies"]]
+    started = perf_counter()
     env = {**os.environ, **THREAD_ENV}
     fields = ["operation", "nodes", "edges", "calls", "predicted_break_even", "strategy",
               "trial", "total_seconds", "backend"]
     for i, (op, nodes, edges, n, be, strategy, trial) in enumerate(runs, 1):
         if (op, nodes, edges, n, strategy, trial) in done:
             continue
+        if perf_counter() - started > args.max_seconds:
+            print(f"Stopped after {args.max_seconds:.0f} s; rerun to resume.")
+            return
         cmd = [sys.executable, "-m", "benchmarks.endtoend", "--model", str(args.model),
                "--worker", op, str(nodes), str(edges), str(n), strategy, str(SEED_OFFSET + trial)]
         out = subprocess.run(cmd, env=env, check=True, capture_output=True, text=True).stdout
@@ -142,7 +181,7 @@ def main():
                 writer.writeheader()
             writer.writerow(dict(operation=op, nodes=nodes, edges=edges, calls=n,
                                  predicted_break_even=be, strategy=strategy, trial=trial, **result))
-    report(output, args.out_dir / "report.md")
+    report(output, out_dir / "report.md", suite["strategies"])
 
 
 if __name__ == "__main__":

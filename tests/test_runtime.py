@@ -2,7 +2,8 @@ import numpy as np
 from graph_runtime.costmodel import CostModel, fit_nonnegative
 from graph_runtime.graph import random_graph
 from graph_runtime.kernels import KERNELS
-from graph_runtime.runtime import AdaptiveRuntime
+from graph_runtime.runtime import AdaptiveRuntime, OnlineRuntime, ski_rental_threshold
+from graph_runtime.selector import CostEstimate
 
 
 def test_fit_recovers_linear_costs():
@@ -47,3 +48,21 @@ def test_runtime_amortizes_and_stays_correct():
     assert runtime.decisions[-1].backend == "jit"
     # Once compiled, JIT is chosen even for a single call.
     assert runtime.plan("aggregate", graph, 1) is KERNELS["aggregate"]["jit"]
+
+
+def test_ski_rental_threshold():
+    # Each NumPy call costs 1 s more than JIT; compiling costs 10 s.
+    assert ski_rental_threshold(CostEstimate(2, 1, 10)) == 10
+    assert ski_rental_threshold(CostEstimate(1, 1, 10)) is None
+
+
+def test_online_runtime_is_correct_across_switch():
+    graph = random_graph(1000, 10_000)
+    features = np.random.default_rng(0).random(1000)
+    expected = KERNELS["aggregate"]["numpy"](graph.indptr, graph.indices, features)
+    for runtime in (OnlineRuntime(model()), OnlineRuntime(model(), fixed_threshold=3)):
+        fn = runtime.kernel("aggregate", graph)
+        for _ in range(5):
+            np.testing.assert_allclose(fn(graph.indptr, graph.indices, features), expected)
+    # 0.1 s compile / 9 us saved per call -> rent for 11,112 calls.
+    assert OnlineRuntime(model()).switch_point("aggregate", graph) == 11_112
