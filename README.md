@@ -27,6 +27,7 @@ python3.12 -m venv .venv
 source .venv/bin/activate
 python -m pip install -e '.[dev,plots]'
 python -m pytest
+python demo.py      # watch the runtime switch backends (calibrates on first run)
 python -m benchmarks.run --operation aggregate --nodes 1000 --edges 10000
 ```
 
@@ -62,6 +63,7 @@ unevenly across backends (JIT more than NumPy), which skews break-even points.
 - `src/graph_runtime/kernels.py`: Python, NumPy, and Numba implementations.
 - `src/graph_runtime/selector.py`: estimated-total-cost decision rule.
 - `src/graph_runtime/costmodel.py`: latency/compile-cost model fitted from sweep rows.
+- `src/graph_runtime/calibrate.py`: ~5.5 s on-machine calibration (no sweep needed).
 - `src/graph_runtime/runtime.py`: `AdaptiveRuntime` (told N) and `OnlineRuntime`
   (ski-rental or fixed-threshold switching, not told N).
 - `benchmarks/run.py`: correctness check and single-workload timing harness.
@@ -71,8 +73,9 @@ unevenly across backends (JIT more than NumPy), which skews break-even points.
 - `benchmarks/endtoend.py`: fresh-process runs of both runtimes on unseen workloads.
 - `benchmarks/plots.py`: figures for this README, plus the policy replay summary.
 - `docs/figures/`: generated SVG figures (committed).
-- `tests/`: backend agreement, edge cases, and selector decisions.
-- `docs/experiment-plan.md`: methodology and remaining research work.
+- `demo.py`: three scenarios showing when the runtime does and does not compile.
+- `tests/`: backend agreement, edge cases, selector, runtimes, and calibration.
+- `docs/experiment-plan.md`: the original plan, with how each item was handled.
 - `results/`: generated measurements, ignored by Git.
 
 ## Runtime decision
@@ -84,7 +87,10 @@ For N expected calls, choose JIT when:
 Set compilation cost to zero when the required signature is already compiled.
 `costmodel.py` learns the costs from sweep measurements: steady latency as
 `a + b·V + c·E` per backend (nonnegative, fitted for relative error) and
-compile cost as a per-operation constant. `AdaptiveRuntime.plan` checks
+compile cost as a per-operation constant. Calibration is offline and once per
+machine: either fit to a sweep, or run `python -m graph_runtime.calibrate
+<model.json>` (~5.5 s; see [Calibration cost](#calibration-cost)).
+`AdaptiveRuntime.plan` checks
 whether Numba has already compiled the kernel, applies the rule once per
 workload, and returns the kernel to call. Deciding once rather than per call
 matters: planning costs ~1 µs, more than a small degree-count call.
@@ -112,13 +118,18 @@ either:
 | 4b | End-to-end selector runs on unseen sizes, densities, near break-even | ✅ Done |
 | 4c | Online selection when N is unknown: ski rental vs fixed counters | ✅ Done |
 | 4d | README figures | ✅ Done |
-| 4e | Background compilation, calibration cost, other graph shapes | 🔲 Next |
+| 4e | Calibration cost, trial uncertainty, updated experiment plan | ✅ Done |
+| 4f | Demo script | ✅ Done |
+| 4g | Background compilation | 🟡 Feasibility confirmed; in progress |
 | 5 | Literature survey, report, demo | 🔲 |
 
 ## Results so far
 
 Full sweep, Apple M5, Python 3.12.16, NumPy 2.5.4, Numba 0.68.1, single
-thread, 5 trials each (median shown; trial-to-trial spread is typically 5%).
+thread, 5 trials each (median shown). Trial-to-trial spread, (max − min) /
+median, is 5% for steady latency (worst 30%); end-to-end totals of 1 ms or
+more vary 2–5% (worst 19%, apart from one cold-compile outlier). Spreads are
+in the `summarize.py` output and the end-to-end reports.
 Reproduce with the commands under [Sweeps](#sweeps).
 
 ### Neighbor aggregation: JIT wins, but only once its compile cost is repaid
@@ -302,6 +313,23 @@ What this shows (see the figure at the top):
 
 Full table: `results/online/report.md`.
 
+### Calibration cost
+
+The cost model needs only a handful of measurements. `calibrate.py` times 5
+warm calls per backend on 6 graphs, and measures each compile cost as the
+median of 3 fresh processes. That takes **~5.5 s**, against ~10 minutes for
+the full sweep, and its model performs the same on held-out workloads:
+
+| Model source | Time | Held-out picks | Ski-rental worst / mean (replay) |
+|---|---|---|---|
+| Full sweep, training split | ~10 min | 48/48 | 2.03× / 1.07× |
+| Quick calibration | ~5.5 s | 48/48 | 2.03× / 1.08× |
+
+The compile cost has to be measured in a fresh process per operation: the
+first compilation in any process also pays Numba's one-time initialization,
+so timing two operations in one process overstated the first one (230 ms vs
+~105 ms).
+
 ### Measurement lessons
 
 - The Numba version of the degree kernel was originally a list comprehension,
@@ -315,11 +343,16 @@ Full table: `results/online/report.md`.
 
 ## Next steps
 
-1. **Background compilation.** Compile the JIT kernel in a separate process
-   (through Numba's on-disk cache) while NumPy keeps serving calls, then switch
-   when the compiled code is ready. That would remove most of ski rental's
-   tradeoff on a multi-core machine. The open question is how much loading
-   from the cache costs.
+1. **Background compilation (in progress).** Compile the JIT kernel in a
+   separate process, through Numba's on-disk cache, while NumPy keeps serving
+   calls. A feasibility probe (V = 3×10⁵, E = 3×10⁶, 3 runs) found:
+   - The main thread's pause drops from ~135 ms (compile) to **~54 ms**
+     (loading from the cache).
+   - The background compile takes ~340 ms of wall time on another core,
+     while NumPy keeps running only ~5% slower.
+
+   Planned policy: start compiling in the background on the first call, then
+   apply ski rental using the 54 ms load cost instead of the compile cost.
 2. **Calibration cost.** Measure how few calibration runs the model needs,
    and report that cost alongside the savings.
 3. **Other graph shapes.** All graphs so far are uniform random. Test skewed

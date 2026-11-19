@@ -45,6 +45,12 @@ def break_even(jit, numpy):
     return str(max(1, math.floor(1 + (first(jit) - first(numpy)) / gain) + 1))
 
 
+def spread(rows):
+    """Trial-to-trial range of steady latency, relative to the median."""
+    values = [float(r["steady_median_seconds"]) for r in rows]
+    return (max(values) - min(values)) / median(values)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("csv", type=Path)
@@ -52,7 +58,7 @@ def main():
     groups = load(args.csv)
     workloads = sorted({k[:3] for k in groups})
     header = ["op", "V", "E", "py us", "np us", "jit us", "compile ms",
-              "np/jit", "break-even"] + [f"win@{n}" for n in CHECKPOINTS]
+              "np/jit", "np spread", "jit spread", "break-even"] + [f"win@{n}" for n in CHECKPOINTS]
     print(" | ".join(header))
     print(" | ".join("---" for _ in header))
     for op, nodes, edges in workloads:
@@ -70,6 +76,7 @@ def main():
                           f"{us['python']:.1f}" if "python" in us else "-",
                           f"{us['numpy']:.1f}", f"{us['jit']:.1f}", f"{compile_ms:.0f}",
                           f"{us['numpy'] / us['jit']:.1f}x",
+                          f"{spread(rows['numpy']):.0%}", f"{spread(rows['jit']):.0%}",
                           break_even(rows["jit"], rows["numpy"]), *winners]))
 
 

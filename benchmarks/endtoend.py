@@ -107,6 +107,7 @@ def report(path, out, strategies):
             if r["strategy"] == "adaptive":
                 backends[key] = r["backend"]
     ratios = {s: [] for s in strategies}
+    spreads = {s: [] for s in strategies}  # (max - min) / median over trials
     lines = ["| op | V | E | N | " + " | ".join(strategies) + " | best fixed |",
              "|---" * (5 + len(strategies)) + "|"]
     correct = 0
@@ -115,6 +116,8 @@ def report(path, out, strategies):
         best = min(("numpy", "jit"), key=t.get)
         for s in strategies:
             ratios[s].append(t[s] / t[best])
+            v = groups[key][s]
+            spreads[s].append((max(v) - min(v)) / t[s])
         op, nodes, edges, n = key
         cells = [f"{t[s]:.4g} s ({t[s] / t[best]:.2f}x)" for s in strategies]
         if "adaptive" in strategies:
@@ -124,8 +127,10 @@ def report(path, out, strategies):
                      + f" | {best} |")
     if "adaptive" in strategies:
         lines += ["", f"Adaptive picked the faster backend in {correct}/{len(groups)} cases."]
-    lines += ["", "| Strategy | time vs best fixed (geo. mean) | worst case |", "|---|---|---|"]
-    lines += [f"| {s} | {geometric_mean(r):.2f}x | {max(r):.2f}x |" for s, r in ratios.items()]
+    lines += ["", "| Strategy | time vs best fixed (geo. mean) | worst case "
+              "| trial spread (median / worst) |", "|---|---|---|---|"]
+    lines += [f"| {s} | {geometric_mean(r):.2f}x | {max(r):.2f}x | "
+              f"{median(spreads[s]):.0%} / {max(spreads[s]):.0%} |" for s, r in ratios.items()]
     text = "\n".join(lines) + "\n"
     out.write_text(text)
     print(text)

@@ -1,4 +1,5 @@
 import numpy as np
+from graph_runtime.calibrate import calibrate
 from graph_runtime.costmodel import CostModel, fit_nonnegative
 from graph_runtime.graph import random_graph
 from graph_runtime.kernels import KERNELS
@@ -66,3 +67,12 @@ def test_online_runtime_is_correct_across_switch():
             np.testing.assert_allclose(fn(graph.indptr, graph.indices, features), expected)
     # 0.1 s compile / 9 us saved per call -> rent for 11,112 calls.
     assert OnlineRuntime(model()).switch_point("aggregate", graph) == 11_112
+
+
+def test_quick_calibration_produces_usable_model():
+    model, seconds = calibrate(workloads=[(100, 2), (1000, 10), (2000, 50)],
+                               calls=2, compile_runs=1)
+    assert seconds > 0 and set(model.compile_seconds) == set(KERNELS)
+    for op in KERNELS:
+        cost = model.estimate(op, 1000, 10_000)
+        assert cost.compile_seconds > 0 and cost.numpy_seconds > 0

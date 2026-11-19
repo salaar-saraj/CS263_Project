@@ -44,19 +44,21 @@ class CostModel:
                             compile_seconds=self.compile_seconds[operation])
 
     @classmethod
-    def fit(cls, rows):
+    def fit(cls, rows, compile_seconds=None):
+        """Fit from benchmark rows; compile costs come from cold first calls
+        unless given per operation."""
         groups = {}
         for r in rows:
             groups.setdefault((r["operation"], r["backend"]), []).append(r)
-        latency, compile_seconds = {}, {}
+        latency, fitted_compile = {}, {}
         for (op, backend), rs in groups.items():
             X = np.array([[1.0, float(r["nodes"]), float(r["edges"])] for r in rs])
             y = np.array([float(r["steady_median_seconds"]) for r in rs])
             latency.setdefault(op, {})[backend] = fit_nonnegative(X, y).tolist()
-            if backend == "jit":
-                compile_seconds[op] = median(float(r["first_call_seconds"])
-                                             - float(r["steady_median_seconds"]) for r in rs)
-        return cls(latency, compile_seconds)
+            if backend == "jit" and compile_seconds is None:
+                fitted_compile[op] = median(float(r["first_call_seconds"])
+                                            - float(r["steady_median_seconds"]) for r in rs)
+        return cls(latency, compile_seconds or fitted_compile)
 
     def save(self, path):
         Path(path).write_text(json.dumps(dict(features=FEATURES, latency=self.latency,

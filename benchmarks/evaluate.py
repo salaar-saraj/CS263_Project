@@ -56,13 +56,18 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("csv", type=Path, nargs="?", default=Path("results/sweep_full/results.csv"))
     parser.add_argument("--out-dir", type=Path, default=Path("results/evaluation"))
+    parser.add_argument("--model", type=Path,
+                        help="evaluate this saved model instead of fitting on the training split")
     args = parser.parse_args()
     rows = [r for r in read_rows(args.csv) if r["backend"] in BACKENDS]
     train = [r for r in rows if int(r["nodes"]) in TRAIN_NODES and int(r["trial"]) in TRAIN_TRIALS]
     test = [r for r in rows if int(r["nodes"]) in TEST_NODES and int(r["trial"]) in TEST_TRIALS]
-    model = CostModel.fit(train)
     args.out_dir.mkdir(parents=True, exist_ok=True)
-    model.save(args.out_dir / "costmodel.json")
+    if args.model:
+        model = CostModel.load(args.model)
+    else:
+        model = CostModel.fit(train)
+        model.save(args.out_dir / "costmodel.json")
     overhead = planning_overhead(model)
 
     groups = {}
@@ -70,8 +75,9 @@ def main():
         groups.setdefault((r["operation"], int(r["nodes"]), int(r["edges"])), {}) \
               .setdefault(r["backend"], []).append(r)
 
-    lines = [f"Train: V in {sorted(TRAIN_NODES)}, trials {sorted(TRAIN_TRIALS)} "
-             f"({len(train)} rows). Test: V in {sorted(TEST_NODES)}, trials "
+    source = (f"Model: {args.model}" if args.model else
+              f"Train: V in {sorted(TRAIN_NODES)}, trials {sorted(TRAIN_TRIALS)} ({len(train)} rows).")
+    lines = [f"{source} Test: V in {sorted(TEST_NODES)}, trials "
              f"{sorted(TEST_TRIALS)} ({len(test)} rows).",
              f"Fitted compile cost: " + ", ".join(f"{op} {s * 1e3:.0f} ms"
                                                   for op, s in sorted(model.compile_seconds.items())),
