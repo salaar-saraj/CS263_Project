@@ -6,7 +6,8 @@ operation in its own fresh subprocess: the first compilation in a process also
 pays Numba's one-time initialization (~100 ms), so measuring two operations in
 one process would charge it to whichever compiles first. Background
 compilation costs (process spawn, spawn-to-ready time, and loading from the
-cache) are measured the same way, each with an empty NUMBA_CACHE_DIR.
+cache) are measured the same way, each with an empty NUMBA_CACHE_DIR, as are
+thread-compilation costs (start-to-ready time and NumPy time lost meanwhile).
 
 Calibrating compiles the JIT kernels in the calling process. To keep a process
 cold, calibrate from the command line and load the saved model:
@@ -69,6 +70,25 @@ def measure_background(op, calls=5):
     return ready, max(0.0, first - warm_latency(CACHED_JIT[op], args, calls))
 
 
+def measure_thread(op, calls=5):
+    """(start to compiled, NumPy time lost to contention meanwhile) for a
+    background-thread compile, in a fresh process. NumPy keeps running on a
+    mid-size graph; the loss is its extra time over the uncontended median."""
+    from graph_runtime.background import ThreadCompile
+    args = inputs(100_000, 10, seed=0)[op]
+    numpy = KERNELS[op]["numpy"]
+    numpy(*args)
+    alone = warm_latency(numpy, args, calls)
+    start = perf_counter()
+    job, during = ThreadCompile(op, KERNELS[op]["jit"]), []
+    while not job.ready():
+        t = perf_counter()
+        numpy(*args)
+        during.append(perf_counter() - t)
+    ready = perf_counter() - start
+    return ready, max(0.0, sum(during) - len(during) * alone)
+
+
 def run_fresh(*argv, env=None):
     return subprocess.run([sys.executable, "-m", "graph_runtime.calibrate", *argv], check=True,
                           capture_output=True, text=True, env=env).stdout.split()
@@ -90,6 +110,9 @@ def background_costs(runs):
                     "--background", op, env={**os.environ, "NUMBA_CACHE_DIR": cache})])
         costs["ready_seconds"][op] = median(s[0] for s in samples)
         costs["load_seconds"][op] = median(s[1] for s in samples)
+        threaded = [[float(x) for x in run_fresh("--thread", op)] for _ in range(runs)]
+        costs.setdefault("thread_ready_seconds", {})[op] = median(s[0] for s in threaded)
+        costs.setdefault("thread_overhead_seconds", {})[op] = median(s[1] for s in threaded)
     return costs
 
 
@@ -119,6 +142,8 @@ if __name__ == "__main__":
         print(measure_compile(sys.argv[2]))
     elif sys.argv[1] == "--background":
         print(*measure_background(sys.argv[2]))
+    elif sys.argv[1] == "--thread":
+        print(*measure_thread(sys.argv[2]))
     else:
         model, seconds = calibrate()
         model.save(sys.argv[1])

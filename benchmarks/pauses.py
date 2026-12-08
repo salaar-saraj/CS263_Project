@@ -1,4 +1,4 @@
-"""Longest single-call pause: inline vs background compilation.
+"""Longest single-call pause: inline vs background (process or thread) compilation.
 
 Total time is not the only cost of compiling: the call that compiles blocks
 the program, which matters for latency-sensitive code. Each run times every
@@ -19,7 +19,7 @@ import numpy as np
 
 WORKLOADS = [("aggregate", 30_000, 5, 1000), ("aggregate", 300_000, 5, 100),
              ("aggregate", 300_000, 25, 100)]  # (op, nodes, degree, calls)
-STRATEGIES = ("numpy", "jit", "ski", "bg-ski")
+STRATEGIES = ("numpy", "jit", "ski", "bg-ski", "bgt-ski")
 THREAD_ENV = {k: "1" for k in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS",
                                "MKL_NUM_THREADS", "NUMBA_NUM_THREADS")}
 
@@ -32,8 +32,9 @@ def worker(op, nodes, edges, calls, strategy, seed, model_path):
     graph = random_graph(nodes, edges, seed=seed)
     args = (graph.indptr, graph.indices, np.random.default_rng(seed + 1).random(nodes))
     online = None
-    if strategy in ("ski", "bg-ski"):
-        online = OnlineRuntime(CostModel.load(model_path), background=strategy == "bg-ski")
+    if strategy in ("ski", "bg-ski", "bgt-ski"):
+        mode = {"ski": False, "bg-ski": "process", "bgt-ski": "thread"}[strategy]
+        online = OnlineRuntime(CostModel.load(model_path), background=mode)
     times = []
     start = perf_counter()
     fn = online.kernel(op, graph) if online else KERNELS[op][strategy]

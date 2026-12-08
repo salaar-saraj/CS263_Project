@@ -1,10 +1,12 @@
+import math
 import numpy as np
-from graph_runtime.background import BackgroundCompile
+from graph_runtime.background import BackgroundCompile, ThreadCompile
 from graph_runtime.calibrate import calibrate
 from graph_runtime.costmodel import CostModel, fit_nonnegative
 from graph_runtime.graph import random_graph
 from graph_runtime.kernels import KERNELS
-from graph_runtime.runtime import AdaptiveRuntime, OnlineRuntime, ski_rental_threshold
+from graph_runtime.runtime import (AdaptiveRuntime, OnlineRuntime, StreamRuntime,
+                                   ski_rental_threshold)
 from graph_runtime.selector import CostEstimate
 
 
@@ -99,3 +101,50 @@ def test_background_runtime_is_correct_and_cleans_up():
         np.testing.assert_allclose(fn(graph.indptr, graph.indices, features), expected)
     runtime.close()
     assert all(job.process.poll() is not None for job in runtime.jobs)
+
+
+def test_stream_threshold_follows_learning_augmented_ski_rental():
+    m = model()
+    # Mean gain so far 1 ms; compile costs 0.1 s, so 100 calls break even.
+    assert StreamRuntime(m).threshold("aggregate", 0.1, 10, 0.01) == 0.1
+    long_hint = StreamRuntime(m, hint_calls=1000, trust=0.5)
+    short_hint = StreamRuntime(m, hint_calls=10, trust=0.5)
+    assert long_hint.threshold("aggregate", 0.1, 10, 0.01) == 0.05
+    assert short_hint.threshold("aggregate", 0.1, 10, 0.01) == 0.2
+    assert StreamRuntime(m, hint_calls=10, trust=0).threshold("aggregate", 0.1, 10, 0.01) == math.inf
+    assert StreamRuntime(m, hint_calls=1000, trust=0).threshold("aggregate", 0.1, 10, 0.01) == 0
+
+
+def test_stream_runtime_is_correct_across_graphs():
+    runtime = StreamRuntime(model())
+    for nodes in (100, 1000, 3000):
+        graph = random_graph(nodes, nodes * 10)
+        features = np.random.default_rng(0).random(nodes)
+        expected = KERNELS["aggregate"]["numpy"](graph.indptr, graph.indices, features)
+        out = runtime.run("aggregate", graph, graph.indptr, graph.indices, features)
+        np.testing.assert_allclose(out, expected)
+
+
+def test_thread_compile_and_thread_runtime():
+    job = ThreadCompile("degree", KERNELS["degree"]["jit"])
+    job.thread.join(timeout=60)
+    assert job.ready() and KERNELS["degree"]["jit"].signatures
+    m = model()
+    m.background = dict(thread_overhead_seconds={"aggregate": 1e-9})
+    runtime = OnlineRuntime(m, background="thread")
+    graph = random_graph(1000, 10_000)
+    features = np.random.default_rng(0).random(1000)
+    expected = KERNELS["aggregate"]["numpy"](graph.indptr, graph.indices, features)
+    fn = runtime.kernel("aggregate", graph)
+    for _ in range(5):
+        np.testing.assert_allclose(fn(graph.indptr, graph.indices, features), expected)
+
+
+def test_measured_runtime_is_correct():
+    runtime = OnlineRuntime(model(), measure=True)
+    graph = random_graph(1000, 10_000)
+    features = np.random.default_rng(0).random(1000)
+    expected = KERNELS["aggregate"]["numpy"](graph.indptr, graph.indices, features)
+    fn = runtime.kernel("aggregate", graph)
+    for _ in range(5):
+        np.testing.assert_allclose(fn(graph.indptr, graph.indices, features), expected)

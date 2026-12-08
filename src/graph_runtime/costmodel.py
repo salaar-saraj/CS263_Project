@@ -34,7 +34,8 @@ class CostModel:
     latency: dict  # operation -> backend -> [a, b, c]
     compile_seconds: dict  # operation -> seconds
     # Background compilation (calibrate.py): spawn_seconds, plus per operation
-    # load_seconds (first call from Numba's cache) and ready_seconds (spawn to done).
+    # load_seconds (first call from Numba's cache), ready_seconds (spawn to done),
+    # thread_ready_seconds and thread_overhead_seconds (NumPy time lost meanwhile).
     background: dict = field(default_factory=dict)
 
     def predict(self, operation, backend, num_nodes, num_edges):

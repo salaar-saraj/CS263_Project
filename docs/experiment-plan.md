@@ -7,8 +7,9 @@ Apple M5 machine, single-threaded, in foreground processes.
 1. **Survey** Python interpreter overhead, vectorization, Numba specialization,
    profiling-guided execution, and adaptive runtime selection. Record sources
    and distinguish prior work from this project's contribution.
-   *Status: open (report). Add ski rental / online algorithms and tiered JIT
-   compilation (JVM, V8), which turned out to be the closest prior work.*
+   *Status: related work drafted in the README. Added ski rental / online algorithms and tiered JIT
+   compilation (JVM, V8), adaptive optimization (SELF, Jikes RVM) and the online specialization problem,
+   which turned out to be the closest prior work.*
 
 2. **Fix semantics**: directed CSR multigraphs, out-degree, scalar neighbor
    sums, float64 features, int64 indices, duplicate edges and self-loops kept.
@@ -69,6 +70,48 @@ Apple M5 machine, single-threaded, in foreground processes.
    decisions. Longest pause 133–138 ms → 52–59 ms; total time +5–11%
    (geo. mean 1.19× vs 1.10× for inline ski rental). The JIT arrives ~150 ms
    later because the child must start Python and import Numba.
+
+10. **Changing graphs (mini-batch streams).** Per-graph ski rental restarts
+    its count on each graph and compiles too late or never (up to 3.98×);
+    accumulating predicted savings across graphs (`StreamRuntime`) keeps the
+    worst case at 1.79× over three streams (tiny, small, mixed sizes). Counters
+    across graphs: 20.4× (100 calls) and 2.39× (1,000 calls).
+
+11. **Call-count hints that may be wrong.** Learning-augmented ski rental with
+    trust λ, evaluated by trace-driven replay (6% median / 15% worst error
+    against real runs ≥ 2 ms). λ = 0: 1.01× exact, 87× worst. λ = 0.5: 1.40×
+    exact, 2.03× worst. λ = 1: 1.80× either way. All within the theoretical
+    (1 + λ, 1 + 1/λ) bounds up to estimation error.
+
+12. **Background compilation in a thread.** Numba compiles mostly with the GIL
+    released, so a thread overlaps compilation with NumPy: geo. mean 1.06× vs
+    1.08× (inline) and 1.18× (child process); longest pause 10–38 ms vs
+    127–131 ms inline. Cost to the caller: ~48 ms of NumPy lost to contention
+    (aggregation), ~73 ms for microsecond calls (degree).
+
+13. **Compile cost anatomy.** ~45–56 ms one-time setup; compiling both
+    kernels in one process costs 160 ms vs 222 ms summed.
+
+14. **Graph structure.** Power-law graphs (exponent 3.0–2.1) change JIT
+    latency by ≤ ~15% and break-even by ≤ ~4% vs uniform graphs at equal V, E.
+
+15. **Feature vectors and a library baseline.** JIT vs NumPy grows to ~28×
+    with feature width; SciPy's `A @ X` matches JIT (0.86–1.16×) with no
+    compile cost, so JIT never pays for sum aggregation against it. An
+    EdgeConv-style message (no library equivalent): JIT 2.4–23× faster than
+    NumPy, break-even 1–950 calls.
+
+16. **Cost-model error.** Worst case ≈ 1 + max(c, 1/c) for an error factor c
+    (replay). Measuring NumPy latency while running keeps it at 1.95× for any
+    NumPy-latency error; confirmed end to end with ×0.25 and ×4 models
+    (1.67× vs 3.17–3.27× when predicted).
+
+17. **Unknown and changing costs.** `LearnedRuntime` needs no calibration and can
+    return to NumPy. Worst case 1.7× steady, 1.8× dynamic, 2.8× on a busy CPU,
+    1.7× for a four-kernel program (calibrated: 2.4×, 1.8×, 4.8×, 1.9×).
+    A compile-cost guess 10× too low gives 12.9×. Overhead: 0.09 µs per untimed
+    call, 0.26–0.65 µs per timed call. A first set of 2,621 runs was discarded
+    because the machine slept; the harness now detects this and stops.
 
 ## Notes
 

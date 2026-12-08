@@ -48,3 +48,79 @@ KERNELS = {
 # compiles these into Numba's cache, and this process loads the result.
 CACHED_JIT = {"degree": njit(cache=True)(degree_python),
               "aggregate": njit(cache=True)(aggregate_python)}
+
+
+# Vector features (V x F float64, C-contiguous), as in GNN message passing.
+def aggregate_features_python(indptr, indices, features):
+    out = np.zeros((len(indptr) - 1, features.shape[1]), dtype=np.float64)
+    for node in range(out.shape[0]):
+        for edge in range(indptr[node], indptr[node + 1]):
+            source = indices[edge]
+            for k in range(features.shape[1]):
+                out[node, k] += features[source, k]
+    return out
+
+
+def aggregate_features_numpy(indptr, indices, features):
+    # CSR rows are contiguous, so a segmented sum over the gathered rows works;
+    # reduceat mishandles empty rows, so sum only the nonempty ones.
+    out = np.zeros((len(indptr) - 1, features.shape[1]), dtype=np.float64)
+    nonempty = indptr[1:] > indptr[:-1]
+    if len(indices):
+        out[nonempty] = np.add.reduceat(features[indices], indptr[:-1][nonempty], axis=0)
+    return out
+
+
+def aggregate_features_scipy(matrix, features):
+    """Sparse-dense product with a prebuilt scipy CSR adjacency (no compile step)."""
+    return matrix @ features
+
+
+FEATURE_KERNELS = {"python": aggregate_features_python, "numpy": aggregate_features_numpy,
+                   "jit": njit(cache=False)(aggregate_features_python)}
+
+
+# A message that depends on both endpoints (EdgeConv-style): sum over neighbors u
+# of max(0, x_u - x_v). Not a sparse matrix product, so SciPy has no kernel for it.
+def edge_message_python(indptr, indices, features):
+    out = np.zeros((len(indptr) - 1, features.shape[1]), dtype=np.float64)
+    for node in range(out.shape[0]):
+        for edge in range(indptr[node], indptr[node + 1]):
+            source = indices[edge]
+            for k in range(features.shape[1]):
+                out[node, k] += max(0.0, features[source, k] - features[node, k])
+    return out
+
+
+def edge_message_numpy(indptr, indices, features):
+    out = np.zeros((len(indptr) - 1, features.shape[1]), dtype=np.float64)
+    nonempty = indptr[1:] > indptr[:-1]
+    if len(indices):
+        targets = np.repeat(np.arange(len(indptr) - 1), np.diff(indptr))
+        messages = np.maximum(features[indices] - features[targets], 0.0)
+        out[nonempty] = np.add.reduceat(messages, indptr[:-1][nonempty], axis=0)
+    return out
+
+
+EDGE_MESSAGE_KERNELS = {"python": edge_message_python, "numpy": edge_message_numpy,
+                        "jit": njit(cache=False)(edge_message_python)}
+
+
+# The dense update step of a GNN layer, X @ W. NumPy calls an optimized BLAS, so
+# the compiled loop wins only on tiny inputs: a case where JIT is the wrong choice.
+def linear_python(features, weights):
+    out = np.zeros((features.shape[0], weights.shape[1]), dtype=np.float64)
+    for i in range(features.shape[0]):
+        for k in range(weights.shape[0]):
+            x = features[i, k]
+            for j in range(weights.shape[1]):
+                out[i, j] += x * weights[k, j]
+    return out
+
+
+def linear_numpy(features, weights):
+    return features @ weights
+
+
+LINEAR_KERNELS = {"python": linear_python, "numpy": linear_numpy,
+                  "jit": njit(cache=False)(linear_python)}

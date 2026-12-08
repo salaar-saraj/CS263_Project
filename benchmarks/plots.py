@@ -5,6 +5,12 @@ Figures:
   breakeven.svg   measured break-even calls over V x E/V (aggregation)
   online.svg      replayed policies that are not told N, vs best fixed backend
   pauses.svg      inline vs background compilation: total time and longest pause
+  stream.svg      changing graphs (mini-batch streams): policies vs best fixed backend
+  hints.svg       hinted call counts: trust vs worst case as the hint goes wrong
+  features.svg    feature width: JIT speedup over NumPy and over SciPy
+  sensitivity.svg cost-model error vs worst case, predicted vs measured NumPy latency
+  learned.svg     costs unknown or changing: worst cases, and returning to NumPy
+                  (also docs/slides/learned.png)
 
 Replay uses measured first-call and steady medians: k NumPy calls cost
 first + (k-1)*steady, then JIT's first call (compile included) and steady calls.
@@ -173,16 +179,17 @@ def pauses(path, out):
     data = json.loads(path.read_text())
     by_key = {(d["nodes"], d["edges"], d["calls"], d["strategy"]): d["runs"] for d in data}
     workloads = sorted({k[:3] for k in by_key}, key=lambda k: (k[1], k[0]))
-    series = [("ski", "compile inline (ski rental)", SERIES[0]),
-              ("bg-ski", "compile in background (ski rental)", SERIES[1])]
-    fig, axes = plt.subplots(1, 2, figsize=(10, 3.4), sharey=True)
+    series = [("ski", "compile inline", SERIES[0]),
+              ("bg-ski", "compile in a child process", SERIES[1]),
+              ("bgt-ski", "compile in a background thread", SERIES[2])]
+    fig, axes = plt.subplots(1, 2, figsize=(10, 4.2), sharey=True)
     y = np.arange(len(workloads))
-    height = 0.36
+    height = 0.26
     for ax, metric, title in ((axes[0], "total", "Total time"),
                               (axes[1], "max_pause", "Longest single call (pause)")):
         for i, (strategy, name, color) in enumerate(series):
             values = [median(r[metric] for r in by_key[(*w, strategy)]) * 1e3 for w in workloads]
-            offset = (0.5 - i) * (height + 0.04)  # first series on top, matching the legend
+            offset = (1 - i) * (height + 0.03)  # first series on top, matching the legend
             ax.barh(y + offset, values, height=height, color=color, label=name)
             for yi, v in zip(y + offset, values):
                 ax.annotate(f"{v:,.0f} ms", (v, yi), xytext=(4, 0), textcoords="offset points",
@@ -195,13 +202,185 @@ def pauses(path, out):
         ax.set_xlim(0, ax.get_xlim()[1] * 1.15)
     axes[0].set_yticks(y, [f"V = {v:,}, E = {e:,}\n{n:,} calls" for v, e, n in workloads])
     handles, labels = axes[0].get_legend_handles_labels()
-    fig.legend(handles, labels, loc="upper center", ncol=2, frameon=False,
-               bbox_to_anchor=(0.5, 1.07), fontsize=9.5)
-    fig.text(0.5, -0.04, "Median of 3 fresh-process trials.  Background compilation finishes ~5–11% "
-             "later in total but never blocks for the compile, only to load the compiled code.",
+    fig.legend(handles, labels, loc="upper center", ncol=3, frameon=False,
+               bbox_to_anchor=(0.5, 1.06), fontsize=9.5)
+    fig.text(0.5, -0.03, "All three use ski rental to decide when.  Median of 3 fresh-process "
+             "trials.  The thread overlaps compilation with NumPy on a second core.",
              ha="center", color=INK_2, fontsize=9)
     fig.tight_layout()
     fig.savefig(out, bbox_inches="tight", metadata={"Date": None})
+    plt.close(fig)
+
+
+def stream(path, out):
+    runs = json.loads(path.read_text())
+    groups = defaultdict(list)
+    for r in runs:
+        groups[(r["stream"], r["calls"], r["policy"])].append(r["total_seconds"])
+    streams = [("tiny", "Tiny graphs (V = 30–300)"), ("small", "Small graphs (V = 10³–10⁴)"),
+               ("mixed", "Mixed sizes (V = 10³–10⁵)")]
+    calls = sorted({r["calls"] for r in runs})
+    policies = [("stream-ski", "ski rental across graphs", SERIES[0]),
+                ("graph-ski", "ski rental per graph", SERIES[1]),
+                ("counter-100", "counter: 100 calls", SERIES[2]),
+                ("counter-1000", "counter: 1,000 calls", SERIES[3])]
+    fig, axes = plt.subplots(1, 3, figsize=(12, 3.7), sharey=True)
+    for ax, (name, title) in zip(axes, streams):
+        best = [min(median(groups[(name, n, "numpy")]), median(groups[(name, n, "jit")]))
+                for n in calls]
+        for policy, label, color in policies:
+            ratio = [median(groups[(name, n, policy)]) / b for n, b in zip(calls, best)]
+            ax.plot(calls, ratio, "-o", color=color, label=label, markersize=6,
+                    markeredgecolor=SURFACE, markeredgewidth=1.5)
+        ax.axhline(2, color=REF, linestyle=":", linewidth=1.5)
+        ax.set(xscale="log", yscale="log", title=title, xlabel="calls in the stream (N)",
+               ylim=(0.7, 30))
+        ax.set_yticks([1, 2, 5, 10, 20], ["1×", "2×", "5×", "10×", "20×"])
+        ax.yaxis.set_minor_formatter(matplotlib.ticker.NullFormatter())
+    axes[0].set_ylabel("time vs best fixed backend")
+    handles, labels = axes[0].get_legend_handles_labels()
+    fig.legend(handles, labels, loc="upper center", ncol=4, frameon=False,
+               bbox_to_anchor=(0.5, 1.08), fontsize=9.5)
+    fig.text(0.5, -0.05, "64 subgraphs with heavy-tailed sizes, called in random order (like GNN "
+             "mini-batches).  Fresh process per run, median of 3.  Dotted line: 2×.",
+             ha="center", color=INK_2, fontsize=9)
+    fig.tight_layout()
+    fig.savefig(out, bbox_inches="tight", metadata={"Date": None})
+    plt.close(fig)
+
+
+def hints(path, out):
+    data = json.loads(path.read_text())
+    errors = sorted(data, key=float)
+    trusts = [("0", "trust 0: obey the hint", SERIES[1]), ("0.25", "trust 0.25", SERIES[2]),
+              ("0.5", "trust 0.5", SERIES[3]), ("1", "trust 1: ignore the hint", SERIES[0])]
+    fig, ax = plt.subplots(figsize=(8.4, 3.9))
+    x = [float(e) for e in errors]
+    for key, label, color in trusts:
+        worst = [max(data[e][key]) for e in errors]
+        ax.plot(x, worst, "-o", color=color, label=label, markersize=6,
+                markeredgecolor=SURFACE, markeredgewidth=1.5)
+    ax.axvline(1, color=REF, linestyle=":", linewidth=1.5)
+    ax.annotate("hint exact", (1, 0.98), xycoords=("data", "axes fraction"), xytext=(4, 0),
+                textcoords="offset points", va="top", color=INK_2, fontsize=8.5)
+    ax.set(xscale="log", yscale="log", ylim=(0.9, 120), xlabel="actual calls ÷ hinted calls",
+           ylabel="worst case vs best fixed backend",
+           title="Trusting a call-count hint: gain when right, risk when wrong")
+    ax.set_xticks(x, ["1/100", "1/30", "1/10", "1/3", "1", "3", "10"])
+    ax.xaxis.set_minor_formatter(matplotlib.ticker.NullFormatter())
+    ax.set_yticks([1, 2, 5, 10, 20, 50, 100], ["1×", "2×", "5×", "10×", "20×", "50×", "100×"])
+    ax.yaxis.set_minor_formatter(matplotlib.ticker.NullFormatter())
+    ax.legend(frameon=False, fontsize=9, loc="upper left", bbox_to_anchor=(1.01, 1))
+    fig.text(0.5, -0.04, "Trace-driven replay of the three streams, planned N ∈ {100, 1,000, "
+             "10,000}; worst case over all of them.", ha="center", color=INK_2, fontsize=9)
+    fig.tight_layout()
+    fig.savefig(out, bbox_inches="tight", metadata={"Date": None})
+    plt.close(fig)
+
+
+def features(path, out):
+    data = json.loads(path.read_text())
+    sizes = sorted({r["nodes"] for r in data["rows"]})
+    fig, axes = plt.subplots(1, len(sizes), figsize=(10, 3.6), sharey=True)
+    for ax, nodes in zip(axes, sizes):
+        rows = [r for r in data["rows"] if r["nodes"] == nodes]
+        widths = [r["width"] for r in rows]
+        edge = [r for r in data["edge"] if r["nodes"] == nodes]
+        for values, label, color, x in (
+                ([r["numpy"] / r["jit"] for r in rows], "sum: JIT vs NumPy", SERIES[0], widths),
+                ([r["scipy"] / r["jit"] for r in rows], "sum: JIT vs SciPy (A @ X)", SERIES[1], widths),
+                ([r["numpy"] / r["jit"] for r in edge], "edge message: JIT vs NumPy", SERIES[2],
+                 [r["width"] for r in edge])):
+            ax.plot(x, values, "-o", color=color, label=label, markersize=6,
+                    markeredgecolor=SURFACE, markeredgewidth=1.5)
+        ax.axhline(1, color=REF, linestyle=":", linewidth=1.5)
+        ax.set(xscale="log", yscale="log", title=f"V = {nodes:,}, E = {nodes * 10:,}",
+               xlabel="features per node (F)", ylim=(0.4, 40))
+        ax.set_xticks(widths, [str(w) for w in widths])
+        ax.xaxis.set_minor_formatter(matplotlib.ticker.NullFormatter())
+        ax.set_yticks([0.5, 1, 2, 5, 10, 20], ["0.5×", "1×", "2×", "5×", "10×", "20×"])
+        ax.yaxis.set_minor_formatter(matplotlib.ticker.NullFormatter())
+    axes[0].set_ylabel("JIT speedup (warm, per call)")
+    handles, labels = axes[0].get_legend_handles_labels()
+    fig.legend(handles, labels, loc="upper center", ncol=3, frameon=False,
+               bbox_to_anchor=(0.5, 1.07), fontsize=9.5)
+    fig.text(0.5, -0.04, "Above 1×, JIT is faster.  SciPy's compiled sparse product needs no "
+             "compilation and matches JIT; it has no kernel for the edge message.",
+             ha="center", color=INK_2, fontsize=9)
+    fig.tight_layout()
+    fig.savefig(out, bbox_inches="tight", metadata={"Date": None})
+    plt.close(fig)
+
+
+def sensitivity(path, out):
+    data = json.loads(path.read_text())
+    x = data["errors"]
+    lines = [("numpy error, predicted NumPy", "NumPy latency off by c, predicted", SERIES[0], "-o"),
+             ("numpy error, measured NumPy", "NumPy latency off by c, measured while running",
+              SERIES[2], "-o"),
+             ("compile error, predicted NumPy", "compile cost off by c", SERIES[1], "-o")]
+    fig, ax = plt.subplots(figsize=(8.6, 3.9))
+    for key, label, color, style in lines:
+        ax.plot(x, data["results"][key], style, color=color, label=label, markersize=6,
+                markeredgecolor=SURFACE, markeredgewidth=1.5)
+    ax.plot(x, data["results"]["theory: 1 + max(c, 1/c)"], ":", color=REF, linewidth=1.5,
+            label="theory: 1 + max(c, 1/c)")
+    ax.set(xscale="log", yscale="log", xlabel="error factor c (estimate ÷ true value)",
+           ylabel="worst case vs best fixed backend", ylim=(1.5, 14),
+           title="Ski rental under cost-model error")
+    ax.set_xticks(x, ["1/10", "1/4", "1/2", "1", "2", "4", "10"])
+    ax.xaxis.set_minor_formatter(matplotlib.ticker.NullFormatter())
+    ax.set_yticks([2, 3, 5, 10], ["2×", "3×", "5×", "10×"])
+    ax.yaxis.set_minor_formatter(matplotlib.ticker.NullFormatter())
+    ax.legend(frameon=False, fontsize=9, loc="upper left", bbox_to_anchor=(1.01, 1))
+    fig.text(0.5, -0.04, "Trace-driven replay on held-out workloads, N = 1 to 10⁵.",
+             ha="center", color=INK_2, fontsize=9)
+    fig.tight_layout()
+    fig.savefig(out, bbox_inches="tight", metadata={"Date": None})
+    plt.close(fig)
+
+
+def learned(out, png):
+    from benchmarks.learned import load, ratios
+    data = load()
+    worst = lambda suite, p: max(r[p] for r in ratios(data, suite).values())
+    fig, axes = plt.subplots(1, 2, figsize=(10.5, 4.2), width_ratios=(1.7, 1))
+    suites = [("steady", "Same input repeated"), ("dynamic", "Input changes during run"),
+              ("busy", "Other programs load the CPU"), ("program", "Four kernels in one program")]
+    policies = [("counter-100", "Compile after 100 calls", REF),
+                ("calibrated", "Calibrated beforehand", SERIES[1]),
+                ("learned", "Learned while running", SERIES[0])]
+    for i, (policy, name, color) in enumerate(policies):
+        y = [-j + (1 - i) * 0.27 for j in range(len(suites))]
+        values = [worst(s, policy) for s, _ in suites]
+        axes[0].barh(y, values, height=0.24, color=color, label=name)
+        for yi, v in zip(y, values):
+            axes[0].annotate(f"{v:.0f}×" if v >= 10 else f"{v:.1f}×", (v, yi), xytext=(4, 0),
+                             textcoords="offset points", va="center", fontsize=9, color=INK)
+    axes[0].set_yticks([-j for j in range(len(suites))], [n for _, n in suites])
+    axes[0].set(xscale="log", xlim=(1, 500), title="Worst slowdown vs best fixed backend")
+    axes[0].set_xticks([1, 10, 100], ["1×", "10×", "100×"])
+    axes[0].legend(loc="upper center", bbox_to_anchor=(0.35, -0.1), ncol=3, frameon=False,
+                   fontsize=9, columnspacing=1.2, handlelength=1.2)
+    flip = ratios(data, "dynamic")[("dynamic", "flip", 400_000)]
+    bars = [("Can return\nto NumPy", flip["learned"], SERIES[0]),
+            ("Stays on\nNumba", flip["learned-stay"], REF)]
+    for x, (_, v, color) in enumerate(bars):
+        axes[1].bar(x, v, width=0.5, color=color)
+        axes[1].annotate(f"{v:.1f}×", (x, v), xytext=(0, 4), textcoords="offset points",
+                         ha="center", color=INK)
+    axes[1].set_xticks(range(len(bars)), [b[0] for b in bars])
+    axes[1].set(title="When Numba becomes the slower one", ylim=(0, 8.5), xlim=(-0.6, 1.6),
+                ylabel="slowdown vs best fixed backend")
+    axes[0].grid(axis="y", visible=False)
+    axes[1].grid(axis="x", visible=False)
+    for ax in axes:
+        ax.set_axisbelow(True)
+        ax.tick_params(length=0, which="both")
+        ax.xaxis.set_minor_formatter(matplotlib.ticker.NullFormatter())
+    fig.tight_layout(w_pad=3)
+    fig.savefig(out, bbox_inches="tight", metadata={"Date": None})
+    fig.savefig(png, bbox_inches="tight", dpi=200)
     plt.close(fig)
 
 
@@ -237,6 +416,7 @@ def main():
     parser.add_argument("--sweep", type=Path, default=Path("results/sweep_full/results.csv"))
     parser.add_argument("--model", type=Path, default=Path("results/evaluation/costmodel.json"))
     parser.add_argument("--pauses", type=Path, default=Path("results/pauses/results.json"))
+    parser.add_argument("--stream", type=Path, default=Path("results/stream"))
     parser.add_argument("--out-dir", type=Path, default=Path("docs/figures"))
     args = parser.parse_args()
     rows = [r for r in read_rows(args.sweep) if r["backend"] in ("numpy", "jit")]
@@ -248,6 +428,16 @@ def main():
     online(stats, model, args.out_dir / "online.svg")
     if args.pauses.exists():
         pauses(args.pauses, args.out_dir / "pauses.svg")
+    if (args.stream / "runs.json").exists():
+        stream(args.stream / "runs.json", args.out_dir / "stream.svg")
+    if (args.stream / "hinted.json").exists():
+        hints(args.stream / "hinted.json", args.out_dir / "hints.svg")
+    if Path("results/features/results.json").exists():
+        features(Path("results/features/results.json"), args.out_dir / "features.svg")
+    if Path("results/sensitivity/results.json").exists():
+        sensitivity(Path("results/sensitivity/results.json"), args.out_dir / "sensitivity.svg")
+    if Path("results/learned/runs.jsonl").exists():
+        learned(args.out_dir / "learned.svg", Path("docs/slides/learned.png"))
     replay_summary(stats, model)
     print(f"Wrote figures to {args.out_dir}")
 

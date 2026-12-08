@@ -11,7 +11,8 @@ one fitted by benchmarks.evaluate on the training split only.
 `--suite online` instead runs policies that are not told N: ski-rental
 (switch to JIT at the cost model's threshold) and fixed call-count thresholds
 (counter-100, counter-1000), plus the fixed backends for reference.
-bg-ski is ski rental with background compilation (OnlineRuntime(background=True)).
+bg-ski is ski rental with background compilation in a child process
+(OnlineRuntime(background="process")); bgt-ski compiles in a background thread.
 The online suite uses the quick-calibrated model (graph_runtime.calibrate),
 which includes background-compilation costs. Every process gets an empty
 NUMBA_CACHE_DIR, so no run can reuse code compiled by another.
@@ -40,11 +41,19 @@ SUITES = {
     "endtoend": dict(workloads=WORKLOADS, calls=(1, 10, 100, 1000), break_even_calls=True,
                      strategies=("adaptive", "numpy", "jit"),
                      model=Path("results/evaluation/costmodel.json")),
+    # Robustness to a miscalibrated model: run once per model (e.g. one whose
+    # NumPy latency coefficients are scaled), each with its own --out-dir.
+    "sensitivity": dict(workloads=[("aggregate", 30_000, 5), ("aggregate", 300_000, 5),
+                                   ("aggregate", 300_000, 25)],
+                        calls=(10, 30, 100), break_even_calls=False,
+                        strategies=("numpy", "jit", "ski", "ski-meas"),
+                        model=Path("results/costmodel_quick.json")),
     "online": dict(workloads=[("aggregate", 30, 10), ("aggregate", 30_000, 5),
                               ("aggregate", 300_000, 5), ("aggregate", 300_000, 25),
                               ("degree", 300_000, 10)],
                    calls=(1, 10, 100, 1000, 10_000), break_even_calls=False,
-                   strategies=("numpy", "jit", "ski", "bg-ski", "counter-100", "counter-1000"),
+                   strategies=("numpy", "jit", "ski", "bg-ski", "bgt-ski", "counter-100",
+                               "counter-1000"),
                    model=Path("results/costmodel_quick.json")),
 }
 MAX_PREDICTED_SECONDS = 15.0  # skip cases whose slower fixed strategy would exceed this
@@ -68,7 +77,11 @@ def worker(op, nodes, edges, calls, strategy, seed, model_path):
     if strategy == "ski":
         online = OnlineRuntime(model)
     elif strategy == "bg-ski":
-        online = OnlineRuntime(model, background=True)
+        online = OnlineRuntime(model, background="process")
+    elif strategy == "bgt-ski":
+        online = OnlineRuntime(model, background="thread")
+    elif strategy == "ski-meas":
+        online = OnlineRuntime(model, measure=True)
     elif strategy.startswith("counter-"):
         online = OnlineRuntime(model, fixed_threshold=int(strategy.split("-")[1]))
     start = perf_counter()

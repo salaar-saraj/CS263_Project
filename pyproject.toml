@@ -12,6 +12,7 @@ dependencies = ["numpy", "numba"]
 [project.optional-dependencies]
 dev = ["pytest"]
 plots = ["matplotlib"]
+features = ["scipy"]
 
 [tool.setuptools.packages.find]
 where = ["src"]
