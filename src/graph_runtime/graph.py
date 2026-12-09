@@ -46,3 +46,43 @@ def powerlaw_graph(num_nodes: int, num_edges: int, exponent: float, seed: int = 
     counts = np.bincount(sources, minlength=num_nodes)
     indptr = np.concatenate(([0], np.cumsum(counts))).astype(np.int64)
     return CSRGraph(indptr, indices[np.argsort(sources, kind="stable")])
+
+
+def from_edges(sources, targets, num_nodes) -> CSRGraph:
+    counts = np.bincount(sources, minlength=num_nodes)
+    indptr = np.concatenate(([0], np.cumsum(counts))).astype(np.int64)
+    return CSRGraph(indptr, targets[np.argsort(sources, kind="stable")].astype(np.int64))
+
+
+def mesh_graph(num_nodes: int) -> CSRGraph:
+    """Grid-like graph, 10 neighbors per node, numbered row by row (wrapping around)."""
+    row = max(3, int(num_nodes ** 0.5))
+    offsets = np.array([1, -1, 2, -2, row, -row, row + 1, row - 1, 1 - row, -row - 1])
+    sources = np.repeat(np.arange(num_nodes), len(offsets))
+    return from_edges(sources, (sources + np.tile(offsets, num_nodes)) % num_nodes, num_nodes)
+
+
+def community_graph(num_nodes: int, seed: int = 0, size: int = 500, inside: float = 0.9) -> CSRGraph:
+    """10 edges per node, a fraction `inside` of them within its community of `size` nodes."""
+    rng = np.random.default_rng(seed)
+    sources = np.repeat(np.arange(num_nodes), 10)
+    start = sources // size * size
+    local = start + (rng.random(len(sources)) * np.minimum(size, num_nodes - start)).astype(np.int64)
+    anywhere = rng.integers(num_nodes, size=len(sources))
+    targets = np.where(rng.random(len(sources)) < inside, local, anywhere)
+    return from_edges(sources, targets, num_nodes)
+
+
+def relabel(graph: CSRGraph, order) -> CSRGraph:
+    """The same graph with node order[i] renamed to i."""
+    new_id = np.empty(len(order), dtype=np.int64)
+    new_id[order] = np.arange(len(order))
+    degree = np.diff(graph.indptr)[order]
+    indptr = np.concatenate(([0], np.cumsum(degree))).astype(np.int64)
+    edges = np.repeat(graph.indptr[:-1][order] - indptr[:-1], degree) + np.arange(indptr[-1])
+    return CSRGraph(indptr, new_id[graph.indices[edges]])
+
+
+def shuffled(graph: CSRGraph, seed: int = 0) -> CSRGraph:
+    """The same graph with its nodes numbered at random."""
+    return relabel(graph, np.random.default_rng(seed).permutation(graph.num_nodes))

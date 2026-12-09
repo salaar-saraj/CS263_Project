@@ -31,6 +31,7 @@ from numba import typeof
 NUMPY, JIT = 0, 1
 TIMING_SECONDS = 6e-7  # cost of timing one call; measured by benchmarks/learned.py
 MIN_SAMPLES = 2  # per backend and bucket before trusting a comparison
+CLEARLY_SLOWER = 3  # one sample is enough for a backend this many times slower
 MAX_SKIP = 1000
 
 
@@ -47,6 +48,22 @@ class Bucket:
         s = sorted(self.samples[arm])
         return s[(len(s) - 1) // 2]
 
+    def unsure(self, other):
+        """Too few samples of the backend not in use to compare it with the current one."""
+        n = len(self.samples[other])
+        return n == 0 or (n < MIN_SAMPLES
+                          and self.rate(other) < CLEARLY_SLOWER * self.rate(self.arm))
+
+
+class Kernel:
+    """One wrapped operation: its implementations, NumPy time so far, and latencies."""
+    def __init__(self, name, numpy, jit):
+        self.name, self.fns, self.jit = name, (numpy, jit), jit
+        self.compiled = bool(jit.signatures)
+        self.signature = None  # argument types of the first timed call
+        self.spent = 0.0
+        self.buckets = {}
+
 
 @dataclass
 class LearnedRuntime:
@@ -61,30 +78,40 @@ class LearnedRuntime:
         seen = self.compilations[1:] or self.compilations
         return sum(seen) / len(seen) if seen else self.compile_seconds
 
-    def wrap(self, numpy, jit, size):
+    def decide(self, kernel):
+        """Compile `kernel` if its NumPy time has reached the compile cost."""
+        if kernel.spent >= self.expected_compile():
+            self.compile(kernel)
+
+    def compile(self, kernel):
+        start = perf_counter()
+        kernel.jit.compile(kernel.signature)
+        self.compilations.append(perf_counter() - start)
+        kernel.compiled = True
+        for b in kernel.buckets.values():
+            b.arm, b.fn, b.skip = JIT, kernel.jit, 0
+
+    def charge(self, kernel, seconds):
+        kernel.spent += seconds
+
+    def wrap(self, numpy, jit, size, name=None):
         """Return a callable choosing between two implementations of one operation.
 
         `size(*args)` is a positive int that grows with the work. All calls
         must use the same argument types, since Numba compiles per signature.
         """
-        fns = (numpy, jit)
-        buckets = {}
-        compiled = bool(jit.signatures)
-        spent = 0.0
+        kernel = Kernel(name, numpy, jit)
+        fns, buckets = kernel.fns, kernel.buckets
 
         def timed(bucket, work, args):
-            nonlocal compiled, spent
-            if not compiled and spent >= self.expected_compile():
-                start = perf_counter()
-                jit.compile(tuple(typeof(a) for a in args))
-                self.compilations.append(perf_counter() - start)
-                compiled = True
-                for b in buckets.values():
-                    b.arm, b.fn, b.skip = JIT, jit, 0
+            if not kernel.compiled:
+                if kernel.signature is None:
+                    kernel.signature = tuple(typeof(a) for a in args)
+                self.decide(kernel)
             arm, probing = bucket.arm, False
-            if compiled and self.revise and bucket.samples[arm]:
+            if kernel.compiled and self.revise and bucket.samples[arm]:
                 other = 1 - arm
-                probing = (len(bucket.samples[other]) < MIN_SAMPLES
+                probing = (bucket.unsure(other)
                            or bucket.since_probe * self.budget >= bucket.rate(other) * work)
                 arm = other if probing else arm
             start = perf_counter()
@@ -98,8 +125,8 @@ class LearnedRuntime:
             else:
                 bucket.skip = self.sample_every - 1
             covered = seconds * (1 + bucket.skip)  # this call and the untimed ones after it
-            if not compiled:
-                spent += covered
+            if not kernel.compiled:
+                self.charge(kernel, covered)
             elif self.revise:
                 if not probing:
                     bucket.since_probe += covered
@@ -113,7 +140,7 @@ class LearnedRuntime:
             key = work.bit_length()
             bucket = buckets.get(key)
             if bucket is None:
-                arm = JIT if compiled else NUMPY
+                arm = JIT if kernel.compiled else NUMPY
                 bucket = buckets[key] = Bucket(arm, fns[arm])
             if bucket.skip:
                 bucket.skip -= 1
@@ -121,4 +148,5 @@ class LearnedRuntime:
             return timed(bucket, work, args)
 
         call.buckets = buckets
+        call.kernel = kernel
         return call

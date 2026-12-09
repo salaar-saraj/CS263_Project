@@ -120,3 +120,11 @@ def test_correct_with_real_kernels():
         x = rng.random((nodes, 16))
         np.testing.assert_allclose(call(x, weights), x @ weights)
     assert LINEAR_KERNELS["jit"].signatures
+
+
+def test_no_second_numpy_call_when_one_shows_it_is_much_slower(clock):
+    # One NumPy call costs more than compiling, as on a million-node graph.
+    _, jit, call = setup(clock, lambda n: 1.2, lambda n: 0.03, compile_cost=0.2)
+    for _ in range(10):
+        call(100)
+    assert jit.calls == 9 and clock.now == pytest.approx(1.2 + 0.2 + 9 * 0.03)

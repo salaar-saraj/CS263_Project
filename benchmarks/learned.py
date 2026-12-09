@@ -291,28 +291,33 @@ def overhead():
 
 def run(args):
     from graph_runtime.costmodel import CostModel
-    lock = (OUT / "lock").open("w")
+    run_cases("benchmarks.learned", RUNS, [
+        dict(**case, policy=p, trial=t) for t in range(args.trials)
+        for case, policies in all_cases(CostModel.load(MODEL))
+        if args.suite in (None, case["suite"]) for p in policies], args.max_seconds)
+
+
+def run_cases(module, path, cases, max_seconds):
+    """Run each case in a fresh `python -m module --worker`, skipping those in `path`."""
+    lock = path.with_name("lock").open("w")
     fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)  # two copies would disturb each other
     key = lambda r: (r["suite"], r["name"], r["calls"], r["policy"], r["trial"])
-    done = {key(json.loads(line)) for line in RUNS.open()} if RUNS.exists() else set()
-    todo = [dict(**case, policy=p, trial=t) for t in range(args.trials)
-            for case, policies in all_cases(CostModel.load(MODEL))
-            if args.suite in (None, case["suite"]) for p in policies]
-    todo = [r for r in todo if key(r) not in done]
+    done = {key(json.loads(line)) for line in path.open()} if path.exists() else set()
+    todo = [r for r in cases if key(r) not in done]
     started = time()
     for i, r in enumerate(todo, 1):
-        if time() - started > args.max_seconds:
+        if time() - started > max_seconds:
             print(f"Stopped with {len(todo) - i + 1} runs left; rerun to resume.")
             return
         wall, awake = time(), perf_counter()
-        out = subprocess.run([sys.executable, "-m", "benchmarks.learned", "--worker",
-                              json.dumps(r)], env={**os.environ, **THREAD_ENV}, check=True,
+        out = subprocess.run([sys.executable, "-m", module, "--worker", json.dumps(r)],
+                             env={**os.environ, **THREAD_ENV}, check=True,
                              capture_output=True, text=True).stdout
         # On macOS perf_counter stops while the machine sleeps and time() does not.
         if (time() - wall) - (perf_counter() - awake) > 0.5:
             sys.exit("The machine slept during a run: result dropped. Keep it awake and rerun.")
         r.update(json.loads(out.split("RESULT ", 1)[1]))
-        with RUNS.open("a") as file:
+        with path.open("a") as file:
             file.write(json.dumps(r) + "\n")
     print(f"All {len(todo)} runs done.")
 

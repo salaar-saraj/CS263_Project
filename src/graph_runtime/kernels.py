@@ -124,3 +124,59 @@ def linear_numpy(features, weights):
 
 LINEAR_KERNELS = {"python": linear_python, "numpy": linear_numpy,
                   "jit": njit(cache=False)(linear_python)}
+
+
+# Three more scalar messages, for programs that use many kernels.
+def mean_python(indptr, indices, features):
+    out = np.zeros(len(indptr) - 1, dtype=np.float64)
+    for node in range(len(out)):
+        for edge in range(indptr[node], indptr[node + 1]):
+            out[node] += features[indices[edge]]
+        out[node] /= max(1, indptr[node + 1] - indptr[node])
+    return out
+
+
+def mean_numpy(indptr, indices, features):
+    return aggregate_numpy(indptr, indices, features) / np.maximum(np.diff(indptr), 1)
+
+
+def max_python(indptr, indices, features):
+    out = np.zeros(len(indptr) - 1, dtype=np.float64)  # 0 for nodes without neighbors
+    for node in range(len(out)):
+        if indptr[node] < indptr[node + 1]:
+            best = features[indices[indptr[node]]]
+            for edge in range(indptr[node] + 1, indptr[node + 1]):
+                best = max(best, features[indices[edge]])
+            out[node] = best
+    return out
+
+
+def max_numpy(indptr, indices, features):
+    out = np.zeros(len(indptr) - 1, dtype=np.float64)
+    nonempty = indptr[1:] > indptr[:-1]
+    if len(indices):
+        out[nonempty] = np.maximum.reduceat(features[indices], indptr[:-1][nonempty])
+    return out
+
+
+def smooth_python(indptr, indices, features):
+    """Sum of squared differences to the neighbors (graph smoothness per node)."""
+    out = np.zeros(len(indptr) - 1, dtype=np.float64)
+    for node in range(len(out)):
+        for edge in range(indptr[node], indptr[node + 1]):
+            difference = features[indices[edge]] - features[node]
+            out[node] += difference * difference
+    return out
+
+
+def smooth_numpy(indptr, indices, features):
+    sources = np.repeat(np.arange(len(indptr) - 1), np.diff(indptr))
+    difference = features[indices] - features[sources]
+    return np.bincount(sources, weights=difference * difference,
+                       minlength=len(indptr) - 1).astype(np.float64)
+
+
+MESSAGE_KERNELS = {name: {"python": python, "numpy": numpy, "jit": njit(cache=False)(python)}
+                   for name, python, numpy in (("mean", mean_python, mean_numpy),
+                                               ("max", max_python, max_numpy),
+                                               ("smooth", smooth_python, smooth_numpy))}
