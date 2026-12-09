@@ -729,6 +729,38 @@ so timing two operations in one process overstated the first one (230 ms vs
   the background by a tool timeout; the affected workload was discarded and
   rerun in the foreground.)
 
+## A GNN layer, and kernels that share compile work
+
+`benchmarks/timeline.py` runs a GNN layer (a custom message per edge, then a matrix
+multiplication) at two graph sizes and six lengths, 5 trials each. `LearnedRuntime`
+compiled only the messages in every run where it compiled. Worst case against the best
+fixed choice, which includes picking each kernel's backend by hand:
+
+| Our runtime | Compile after 100 calls | Always NumPy | Always Numba |
+|---|---|---|---|
+| **1.63×** | 2.91× | 8.82× | 71.3× |
+
+![Five policies computing 1,000 layers, slowed 3x](docs/slides/race.gif)
+
+Kernels also share compile work: compiling seven in one process takes 0.48 s, against
+about 1.34 s (fitted) in separate ones. `JointRuntime` (`joint.py`) compiles a group once its
+total NumPy time covers the group's shared cost. Worst case over two programs and six lengths,
+5 trials: 1.93× deciding alone, 1.80× alone but aware of shared costs, **1.55× together**.
+It is not always better (at 1,000 rounds it compiled too early: 1.55× against 1.13×), and
+it needs compile costs measured in advance. The argument for its 2× bound is in `joint.py`.
+
+On million-node graphs the learned runtime reached 5–7×, because one NumPy call can cost
+more than compiling. It now skips a second slow call, but that change has not been measured
+on those graphs. Graph reordering (`reorder.py`) is experimental, with one trial so far.
+
+```bash
+python demo_learned.py                 # the runtime's choices, live
+python -m benchmarks.timeline run      # about 5 minutes
+python -m benchmarks.graph_aware calibrate
+python -m benchmarks.graph_aware run --suite joint --trials 5
+python -m benchmarks.animations        # GIFs for the talk
+```
+
 ## Contribution and related work
 
 **The decision rule is not new.** Two lines of work reach the same threshold.
