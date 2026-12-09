@@ -38,7 +38,7 @@ from time import perf_counter, time
 from types import SimpleNamespace
 import numpy as np
 
-OUT = Path("results/learned")
+OUT = Path(os.environ.get("RESULTS", "results")) / "learned"
 MODEL, RUNS = OUT / "costmodel.json", OUT / "runs.jsonl"
 WIDTH = 16  # feature width of the edge and linear kernels
 GUESS = 0.15
@@ -309,13 +309,16 @@ def run_cases(module, path, cases, max_seconds):
         if time() - started > max_seconds:
             print(f"Stopped with {len(todo) - i + 1} runs left; rerun to resume.")
             return
-        wall, awake = time(), perf_counter()
-        out = subprocess.run([sys.executable, "-m", module, "--worker", json.dumps(r)],
-                             env={**os.environ, **THREAD_ENV}, check=True,
-                             capture_output=True, text=True).stdout
-        # On macOS perf_counter stops while the machine sleeps and time() does not.
-        if (time() - wall) - (perf_counter() - awake) > 0.5:
-            sys.exit("The machine slept during a run: result dropped. Keep it awake and rerun.")
+        slept = True
+        while slept:
+            wall, awake = time(), perf_counter()
+            out = subprocess.run([sys.executable, "-m", module, "--worker", json.dumps(r)],
+                                 env={**os.environ, **THREAD_ENV}, check=True,
+                                 capture_output=True, text=True).stdout
+            # On macOS perf_counter stops while the machine sleeps and time() does not.
+            slept = (time() - wall) - (perf_counter() - awake) > 0.5
+            if slept:
+                print("The machine slept during a run: repeating that run.", flush=True)
         r.update(json.loads(out.split("RESULT ", 1)[1]))
         with path.open("a") as file:
             file.write(json.dumps(r) + "\n")

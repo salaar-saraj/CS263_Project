@@ -1,0 +1,6 @@
+{
+ "learned, untimed call, before compiling": 0.09085834000870818,
+ "learned, timed call, before compiling": 0.257469169991964,
+ "learned, timed call, after compiling": 0.6548499900236493,
+ "calibrated (StreamRuntime)": 0.2987812500214204
+}

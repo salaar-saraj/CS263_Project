@@ -1,9 +1,59 @@
-# Cost-aware graph runtime
+# When to Compile: cost-aware JIT decisions for Python graph kernels
 
-Class project investigating when Numba's execution speed repays compilation
-cost. Python is the correctness baseline; NumPy and Numba are selection targets.
+CS 263 final project, Salaar Saraj. Numba makes graph kernels faster, but compiling costs
+about 130 ms, and a program does not know how many calls are coming. This project measures
+when compiling pays off and provides a runtime that decides while the program runs.
 
-**Findings so far**
+![Five policies computing 1,000 GNN layers, replayed 3x slower](docs/slides/race.gif)
+
+## Quick start
+
+Python 3.10 or newer (on macOS: `brew install python@3.12`).
+
+```sh
+git clone https://github.com/salaar-saraj/CS263_Project.git && cd CS263_Project
+python3.12 -m venv .venv && source .venv/bin/activate
+python -m pip install -e '.[dev]'
+python -m pytest            # 85 tests, a few seconds
+python demo_learned.py      # watch the runtime choose; press Enter to start each scene
+./reproduce.sh              # tests, demo and one trial of the main studies (about 5 min)
+```
+
+`./reproduce.sh full` runs five trials, as reported. `./reproduce.sh tables` measures
+nothing and rebuilds the main tables and animations from the measurements in `data/`.
+Absolute times depend on the machine; the ordering of the policies is what to compare.
+Single trials are noisy, so use a plugged-in, idle machine and `full` to compare numbers.
+
+Using the runtime:
+
+```python
+from graph_runtime.graph import random_graph
+from graph_runtime.kernels import KERNELS
+from graph_runtime.learned import LearnedRuntime
+import numpy as np
+
+graph, features = random_graph(10_000, 100_000), np.ones(10_000)
+runtime = LearnedRuntime()
+aggregate = runtime.wrap(KERNELS["aggregate"]["numpy"], KERNELS["aggregate"]["jit"],
+                         size=lambda indptr, indices, x: indptr.size + indices.size)
+out = aggregate(graph.indptr, graph.indices, features)  # picks a backend on every call
+```
+
+## What is new here
+
+"Worst case" is time relative to the best fixed choice, over all tested settings.
+
+| Contribution | Result | Code | Measured by |
+|---|---|---|---|
+| Learns costs while running, no calibration | worst case 1.7×, against 200× for "compile after 100 calls" (steady inputs) | `learned.py` | `benchmarks/learned.py` |
+| Goes back to NumPy when Numba is slower | 7.4× → 1.8× | `learned.py` | `benchmarks/learned.py` |
+| Kernels that share compile work decide together | 1.93× → 1.55× | `joint.py` | `benchmarks/graph_aware.py` |
+| Compiles in a background thread despite the GIL | longest pause 130 ms → 10–38 ms | `background.py`, `runtime.py` | `benchmarks/pauses.py` |
+
+[Contribution and related work](#contribution-and-related-work) says which parts are
+established techniques. Slides and script for the talk are in `docs/slides/`.
+
+## Findings
 
 - JIT compilation costs a fixed ~130 ms; after that, JIT neighbor aggregation
   runs 2–10× faster than NumPy. Break-even ranges from **1 call to 70,000
@@ -54,25 +104,13 @@ parts are established techniques and which are this project's.
 
 ![Online policies vs best fixed backend](docs/figures/online.svg)
 
-## Setup
+## All experiments
 
-Requires Python 3.10+ (Numba does not support the macOS system Python 3.9;
-`brew install python@3.12` works).
-
-```sh
-python3.12 -m venv .venv
-source .venv/bin/activate
-python -m pip install -e '.[dev,plots]'
-python -m pytest
-python demo.py      # watch the runtime switch backends (calibrates on first run)
-python -m benchmarks.run --operation aggregate --nodes 1000 --edges 10000
-```
-
-`benchmarks.run` measures one workload in one process (so JIT starts cold) and
-appends a row per backend to `--output`. Totals for 1/10/100/1000 calls are
-prefix sums of a single cold call sequence, capped by `--budget` seconds.
-
-## Sweeps
+`reproduce.sh` covers the main studies. The commands below rerun the others. To measure
+one workload: `python -m benchmarks.run --operation aggregate --nodes 1000 --edges 10000`.
+It runs in one process (so JIT starts cold) and appends a row per backend to `--output`.
+Totals for 1/10/100/1000 calls are prefix sums of a single cold call sequence, capped by
+`--budget` seconds. `demo.py` shows the earlier, calibrated runtime.
 
 ```sh
 python -m benchmarks.sweep --grid quick      # ~30 s
@@ -120,7 +158,12 @@ unevenly across backends (JIT more than NumPy), which skews break-even points.
 - `src/graph_runtime/learned.py`: `LearnedRuntime` (no calibration; times calls,
   learns costs, and can return to NumPy after compiling).
 - `benchmarks/learned.py`: unknown and changing costs, with the cost of measuring.
-- `benchmarks/overnight.sh`: all `benchmarks.learned` measurements in one command.
+- `src/graph_runtime/joint.py`: `JointRuntime`, compiling groups of kernels that share cost.
+- `src/graph_runtime/reorder.py`: experimental graph renumbering, with a check for when it helps.
+- `benchmarks/timeline.py`: a GNN layer under five policies, traced as it runs.
+- `benchmarks/graph_aware.py`: joint compilation, million-node graphs, renumbering.
+- `benchmarks/animations.py`: the GIFs in the talk.
+- `benchmarks/overnight.sh`: every `learned` and `graph_aware` measurement (macOS, about 3 h).
 - `benchmarks/run.py`: correctness check and single-workload timing harness.
 - `benchmarks/sweep.py`: fresh-process sweep over the workload grid.
 - `benchmarks/summarize.py`: medians, break-even calls, and winners per workload.
@@ -137,7 +180,11 @@ unevenly across backends (JIT more than NumPy), which skews break-even points.
 - `demo.py`: three scenarios showing when the runtime does and does not compile.
 - `tests/`: backend agreement, edge cases, selector, runtimes, and calibration.
 - `docs/experiment-plan.md`: the original plan, with how each item was handled.
-- `results/`: generated measurements, ignored by Git.
+- `demo_learned.py`: the learned runtime's choices, live, against both fixed backends.
+- `reproduce.sh`: installation check and main results in one command.
+- `data/`: the measurements behind the reported numbers. `data/learned` and
+  `data/reorder_preliminary` were taken before the last change to probing in `learned.py`.
+- `results/`: new measurements, ignored by Git.
 
 ## Runtime decision
 
@@ -222,8 +269,9 @@ program passes `hint_calls`, a predicted total call count, with a trust λ ∈
 | 4k | Graph structure (power law), feature vectors, SciPy baseline | ✅ Done |
 | 4l | Cost-model error sensitivity; measured NumPy latency | ✅ Done |
 | 4m | Unknown and changing costs, learned at run time; overhead of learning | ✅ Done |
-| 5 | Related work (below) | ✅ Draft |
-| 6 | Report, final video | 🔲 |
+| 4n | Joint compilation; GNN layer study; million-node graphs | ✅ Done |
+| 5 | Related work (below) | ✅ Done |
+| 6 | Final slides and script | ✅ Done |
 
 ## Results so far
 
@@ -232,7 +280,7 @@ thread, 5 trials each (median shown). Trial-to-trial spread, (max − min) /
 median, is 5% for steady latency (worst 30%); end-to-end totals of 1 ms or
 more vary 2–5% (worst 19%, apart from one cold-compile outlier). Spreads are
 in the `summarize.py` output and the end-to-end reports.
-Reproduce with the commands under [Sweeps](#sweeps).
+Reproduce with the commands under [All experiments](#all-experiments).
 
 ### Neighbor aggregation: JIT wins, but only once its compile cost is repaid
 
@@ -548,7 +596,7 @@ Where does the ~130 ms go? Each condition is a fresh process, 5 trials
 - This explains the ~52 ms that loading from Numba's cache costs (mostly the
   same setup), and it means a per-kernel compile cost overstates every
   compilation after the first. A runtime that manages several kernels should
-  charge the setup once (see shared compilation budgets under Next steps).
+  charge the setup once (`JointRuntime` does).
 
 ### Graph structure: V and E are enough
 
@@ -740,7 +788,9 @@ fixed choice, which includes picking each kernel's backend by hand:
 |---|---|---|---|
 | **1.63×** | 2.91× | 8.82× | 71.3× |
 
-![Five policies computing 1,000 layers, slowed 3x](docs/slides/race.gif)
+These 12 settings miss one bad case: a program that ends just after the runtime compiles.
+In a single run on battery, 30 layers at 10,000 nodes crossed the threshold near the end and
+took 3.0× the best choice, because the real compile cost (about 0.21 s) is above the 0.15 s guess.
 
 Kernels also share compile work: compiling seven in one process takes 0.48 s, against
 about 1.34 s (fitted) in separate ones. `JointRuntime` (`joint.py`) compiles a group once its
@@ -749,17 +799,11 @@ total NumPy time covers the group's shared cost. Worst case over two programs an
 It is not always better (at 1,000 rounds it compiled too early: 1.55× against 1.13×), and
 it needs compile costs measured in advance. The argument for its 2× bound is in `joint.py`.
 
-On million-node graphs the learned runtime reached 5–7×, because one NumPy call can cost
-more than compiling. It now skips a second slow call, but that change has not been measured
-on those graphs. Graph reordering (`reorder.py`) is experimental, with one trial so far.
-
-```bash
-python demo_learned.py                 # the runtime's choices, live
-python -m benchmarks.timeline run      # about 5 minutes
-python -m benchmarks.graph_aware calibrate
-python -m benchmarks.graph_aware run --suite joint --trials 5
-python -m benchmarks.animations        # GIFs for the talk
-```
+On million-node graphs one NumPy call can cost more than compiling. For vector messages
+on six graph types, the worst case against always Numba was 5.5× (one trial, on battery).
+After a change that skips a second slow call it is 3.4× (median of 3 trials; one read 4.95×),
+and at most 1.75× on the other five types. Graph renumbering (`reorder.py`) is
+experimental, with one trial so far.
 
 ## Contribution and related work
 
@@ -868,30 +912,22 @@ Hölzle, Karlin and Kulkarni only through abstracts or later papers.
 
 ## Next steps
 
-1. **Write-up.** Report and final video.
-
 Research directions these results open up (not planned for this project):
 
-2. **Compile scheduling with a shared setup cost.** Compile costs are not
-   additive: the first compilation pays ~45–56 ms that every later one
-   reuses. Deciding online which of many kernels to compile, and when, is
-   then closer to online problems with shared ordering costs (e.g. joint
-   replenishment) than to independent ski-rental decisions. Prewarming Numba
-   in a background thread at start-up is the simplest instance.
-3. **Contention-aware background compilation.** A compiling thread's cost to
+1. **Contention-aware background compilation.** A compiling thread's cost to
    the caller depends on how often the caller needs the GIL (48 ms lost for
    4 ms calls, 73 ms for 11 µs calls). A runtime could choose when to compile,
    or tune the interpreter's GIL switch interval, to bound pauses under a
    latency target.
-4. **When is compilation needed at all?** For operations that match a library
+2. **When is compilation needed at all?** For operations that match a library
    kernel (sum aggregation is `A @ X`), the best backend needs no compiler.
    Recognizing such kernels automatically, and keeping JIT for the rest
    (custom messages), would combine library dispatch with cost-aware
    compilation.
-5. **Learned hints.** Predict training length (for example, from
+3. **Learned hints.** Predict training length (for example, from
    early-stopping behavior across runs) and feed the prediction, with a
    calibrated trust, to the learning-augmented policy.
-6. **Other extensions.** Estimating the compile cost under load (for example from how
+4. **Other extensions.** Estimating the compile cost under load (for example from how
    much NumPy calls have slowed) or saving it between runs, learning together with
    background compilation, multi-threaded kernels (`parallel=True`), more machines, and
    real graph datasets.

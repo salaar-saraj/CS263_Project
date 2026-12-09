@@ -1,0 +1,372 @@
+{"suite": "joint", "name": "similar", "calls": 30, "policy": "numpy", "trial": 0, "seconds": 0.023451290995581076, "info": []}
+{"suite": "joint", "name": "similar", "calls": 30, "policy": "jit", "trial": 0, "seconds": 0.4044947500078706, "info": ["aggregate", "mean", "max", "smooth", "edge"]}
+{"suite": "joint", "name": "similar", "calls": 30, "policy": "alone", "trial": 0, "seconds": 0.029933124998933636, "info": []}
+{"suite": "joint", "name": "similar", "calls": 30, "policy": "marginal", "trial": 0, "seconds": 0.02205433399649337, "info": []}
+{"suite": "joint", "name": "similar", "calls": 30, "policy": "joint", "trial": 0, "seconds": 0.02457045800110791, "info": []}
+{"suite": "joint", "name": "similar", "calls": 100, "policy": "numpy", "trial": 0, "seconds": 0.0591816249943804, "info": []}
+{"suite": "joint", "name": "similar", "calls": 100, "policy": "jit", "trial": 0, "seconds": 0.4433232089941157, "info": ["aggregate", "mean", "max", "smooth", "edge"]}
+{"suite": "joint", "name": "similar", "calls": 100, "policy": "alone", "trial": 0, "seconds": 0.06275116599863395, "info": []}
+{"suite": "joint", "name": "similar", "calls": 100, "policy": "marginal", "trial": 0, "seconds": 0.0671743749990128, "info": []}
+{"suite": "joint", "name": "similar", "calls": 100, "policy": "joint", "trial": 0, "seconds": 0.06491866700525861, "info": []}
+{"suite": "joint", "name": "similar", "calls": 300, "policy": "numpy", "trial": 0, "seconds": 0.17763041700527538, "info": []}
+{"suite": "joint", "name": "similar", "calls": 300, "policy": "jit", "trial": 0, "seconds": 0.4511138329980895, "info": ["aggregate", "mean", "max", "smooth", "edge"]}
+{"suite": "joint", "name": "similar", "calls": 300, "policy": "alone", "trial": 0, "seconds": 0.181296459006262, "info": []}
+{"suite": "joint", "name": "similar", "calls": 300, "policy": "marginal", "trial": 0, "seconds": 0.17942504199163523, "info": []}
+{"suite": "joint", "name": "similar", "calls": 300, "policy": "joint", "trial": 0, "seconds": 0.17678737499227282, "info": []}
+{"suite": "joint", "name": "similar", "calls": 1000, "policy": "numpy", "trial": 0, "seconds": 0.5816983749973588, "info": []}
+{"suite": "joint", "name": "similar", "calls": 1000, "policy": "jit", "trial": 0, "seconds": 0.5136708750069374, "info": ["aggregate", "mean", "max", "smooth", "edge"]}
+{"suite": "joint", "name": "similar", "calls": 1000, "policy": "alone", "trial": 0, "seconds": 0.5834427079971647, "info": []}
+{"suite": "joint", "name": "similar", "calls": 1000, "policy": "marginal", "trial": 0, "seconds": 0.5835320830083219, "info": []}
+{"suite": "joint", "name": "similar", "calls": 1000, "policy": "joint", "trial": 0, "seconds": 0.8044709170062561, "info": ["aggregate", "mean", "smooth", "edge"]}
+{"suite": "joint", "name": "similar", "calls": 3000, "policy": "numpy", "trial": 0, "seconds": 1.686329083997407, "info": []}
+{"suite": "joint", "name": "similar", "calls": 3000, "policy": "jit", "trial": 0, "seconds": 0.7382631249929545, "info": ["aggregate", "mean", "max", "smooth", "edge"]}
+{"suite": "joint", "name": "similar", "calls": 3000, "policy": "alone", "trial": 0, "seconds": 1.4288976670068223, "info": ["aggregate", "mean", "smooth", "edge"]}
+{"suite": "joint", "name": "similar", "calls": 3000, "policy": "marginal", "trial": 0, "seconds": 1.3343619590013986, "info": ["aggregate", "mean", "max", "smooth", "edge"]}
+{"suite": "joint", "name": "similar", "calls": 3000, "policy": "joint", "trial": 0, "seconds": 1.0819149580056546, "info": ["aggregate", "mean", "max", "smooth", "edge"]}
+{"suite": "joint", "name": "similar", "calls": 10000, "policy": "numpy", "trial": 0, "seconds": 5.608950084002572, "info": []}
+{"suite": "joint", "name": "similar", "calls": 10000, "policy": "jit", "trial": 0, "seconds": 1.4977912080066744, "info": ["aggregate", "mean", "max", "smooth", "edge"]}
+{"suite": "joint", "name": "similar", "calls": 10000, "policy": "alone", "trial": 0, "seconds": 2.327361709001707, "info": ["aggregate", "mean", "max", "smooth", "edge"]}
+{"suite": "joint", "name": "similar", "calls": 10000, "policy": "marginal", "trial": 0, "seconds": 2.1851287089957623, "info": ["aggregate", "mean", "max", "smooth", "edge"]}
+{"suite": "joint", "name": "similar", "calls": 10000, "policy": "joint", "trial": 0, "seconds": 1.8974323330039624, "info": ["aggregate", "mean", "max", "smooth", "edge"]}
+{"suite": "joint", "name": "mixed", "calls": 30, "policy": "numpy", "trial": 0, "seconds": 0.019597874997998588, "info": []}
+{"suite": "joint", "name": "mixed", "calls": 30, "policy": "jit", "trial": 0, "seconds": 0.5118504999991274, "info": ["aggregate", "mean", "max", "smooth", "edge", "degree", "linear"]}
+{"suite": "joint", "name": "mixed", "calls": 30, "policy": "alone", "trial": 0, "seconds": 0.02406479099590797, "info": []}
+{"suite": "joint", "name": "mixed", "calls": 30, "policy": "marginal", "trial": 0, "seconds": 0.02247916700434871, "info": []}
+{"suite": "joint", "name": "mixed", "calls": 30, "policy": "joint", "trial": 0, "seconds": 0.02239666599780321, "info": []}
+{"suite": "joint", "name": "mixed", "calls": 100, "policy": "numpy", "trial": 0, "seconds": 0.06080083300184924, "info": []}
+{"suite": "joint", "name": "mixed", "calls": 100, "policy": "jit", "trial": 0, "seconds": 0.5250899160018889, "info": ["aggregate", "mean", "max", "smooth", "edge", "degree", "linear"]}
+{"suite": "joint", "name": "mixed", "calls": 100, "policy": "alone", "trial": 0, "seconds": 0.0666632920037955, "info": []}
+{"suite": "joint", "name": "mixed", "calls": 100, "policy": "marginal", "trial": 0, "seconds": 0.06525566699565388, "info": []}
+{"suite": "joint", "name": "mixed", "calls": 100, "policy": "joint", "trial": 0, "seconds": 0.06397133300197311, "info": []}
+{"suite": "joint", "name": "mixed", "calls": 300, "policy": "numpy", "trial": 0, "seconds": 0.17832370899850503, "info": []}
+{"suite": "joint", "name": "mixed", "calls": 300, "policy": "jit", "trial": 0, "seconds": 0.5767202919960255, "info": ["aggregate", "mean", "max", "smooth", "edge", "degree", "linear"]}
+{"suite": "joint", "name": "mixed", "calls": 300, "policy": "alone", "trial": 0, "seconds": 0.18712387500272598, "info": []}
+{"suite": "joint", "name": "mixed", "calls": 300, "policy": "marginal", "trial": 0, "seconds": 0.18372195899428334, "info": []}
+{"suite": "joint", "name": "mixed", "calls": 300, "policy": "joint", "trial": 0, "seconds": 0.18612162499630358, "info": []}
+{"suite": "joint", "name": "mixed", "calls": 1000, "policy": "numpy", "trial": 0, "seconds": 0.5818825000023935, "info": []}
+{"suite": "joint", "name": "mixed", "calls": 1000, "policy": "jit", "trial": 0, "seconds": 0.7432604170026025, "info": ["aggregate", "mean", "max", "smooth", "edge", "degree", "linear"]}
+{"suite": "joint", "name": "mixed", "calls": 1000, "policy": "alone", "trial": 0, "seconds": 0.587064499995904, "info": []}
+{"suite": "joint", "name": "mixed", "calls": 1000, "policy": "marginal", "trial": 0, "seconds": 0.6019382090016734, "info": []}
+{"suite": "joint", "name": "mixed", "calls": 1000, "policy": "joint", "trial": 0, "seconds": 0.8041224999906262, "info": ["aggregate", "mean", "smooth", "edge"]}
+{"suite": "joint", "name": "mixed", "calls": 3000, "policy": "numpy", "trial": 0, "seconds": 1.7530880419944879, "info": []}
+{"suite": "joint", "name": "mixed", "calls": 3000, "policy": "jit", "trial": 0, "seconds": 1.2364531669882126, "info": ["aggregate", "mean", "max", "smooth", "edge", "degree", "linear"]}
+{"suite": "joint", "name": "mixed", "calls": 3000, "policy": "alone", "trial": 0, "seconds": 1.5016249170002993, "info": ["aggregate", "mean", "smooth", "edge"]}
+{"suite": "joint", "name": "mixed", "calls": 3000, "policy": "marginal", "trial": 0, "seconds": 1.415854708000552, "info": ["aggregate", "mean", "max", "smooth", "edge"]}
+{"suite": "joint", "name": "mixed", "calls": 3000, "policy": "joint", "trial": 0, "seconds": 1.1420625409955392, "info": ["aggregate", "mean", "max", "smooth", "edge"]}
+{"suite": "joint", "name": "mixed", "calls": 10000, "policy": "numpy", "trial": 0, "seconds": 5.788772500003688, "info": []}
+{"suite": "joint", "name": "mixed", "calls": 10000, "policy": "jit", "trial": 0, "seconds": 2.9606471249862807, "info": ["aggregate", "mean", "max", "smooth", "edge", "degree", "linear"]}
+{"suite": "joint", "name": "mixed", "calls": 10000, "policy": "alone", "trial": 0, "seconds": 2.482541375007713, "info": ["aggregate", "mean", "max", "smooth", "edge"]}
+{"suite": "joint", "name": "mixed", "calls": 10000, "policy": "marginal", "trial": 0, "seconds": 2.3231677080038935, "info": ["aggregate", "mean", "max", "smooth", "edge", "linear"]}
+{"suite": "joint", "name": "mixed", "calls": 10000, "policy": "joint", "trial": 0, "seconds": 2.0545095409906935, "info": ["aggregate", "mean", "max", "smooth", "edge", "linear"]}
+{"suite": "joint", "name": "similar", "calls": 30, "policy": "numpy", "trial": 1, "seconds": 0.01915033400291577, "info": []}
+{"suite": "joint", "name": "similar", "calls": 30, "policy": "jit", "trial": 1, "seconds": 0.4038304170098854, "info": ["aggregate", "mean", "max", "smooth", "edge"]}
+{"suite": "joint", "name": "similar", "calls": 30, "policy": "alone", "trial": 1, "seconds": 0.021869167001568712, "info": []}
+{"suite": "joint", "name": "similar", "calls": 30, "policy": "marginal", "trial": 1, "seconds": 0.021562416994129308, "info": []}
+{"suite": "joint", "name": "similar", "calls": 30, "policy": "joint", "trial": 1, "seconds": 0.024426417003269307, "info": []}
+{"suite": "joint", "name": "similar", "calls": 100, "policy": "numpy", "trial": 1, "seconds": 0.059228875004919246, "info": []}
+{"suite": "joint", "name": "similar", "calls": 100, "policy": "jit", "trial": 1, "seconds": 0.4358039579965407, "info": ["aggregate", "mean", "max", "smooth", "edge"]}
+{"suite": "joint", "name": "similar", "calls": 100, "policy": "alone", "trial": 1, "seconds": 0.06526133300212678, "info": []}
+{"suite": "joint", "name": "similar", "calls": 100, "policy": "marginal", "trial": 1, "seconds": 0.061730625006021, "info": []}
+{"suite": "joint", "name": "similar", "calls": 100, "policy": "joint", "trial": 1, "seconds": 0.061104833002900705, "info": []}
+{"suite": "joint", "name": "similar", "calls": 300, "policy": "numpy", "trial": 1, "seconds": 0.17124304099706933, "info": []}
+{"suite": "joint", "name": "similar", "calls": 300, "policy": "jit", "trial": 1, "seconds": 0.45451662500272505, "info": ["aggregate", "mean", "max", "smooth", "edge"]}
+{"suite": "joint", "name": "similar", "calls": 300, "policy": "alone", "trial": 1, "seconds": 0.1751450419978937, "info": []}
+{"suite": "joint", "name": "similar", "calls": 300, "policy": "marginal", "trial": 1, "seconds": 0.1770559169963235, "info": []}
+{"suite": "joint", "name": "similar", "calls": 300, "policy": "joint", "trial": 1, "seconds": 0.1759106669924222, "info": []}
+{"suite": "joint", "name": "similar", "calls": 1000, "policy": "numpy", "trial": 1, "seconds": 0.571034791006241, "info": []}
+{"suite": "joint", "name": "similar", "calls": 1000, "policy": "jit", "trial": 1, "seconds": 0.5157997499918565, "info": ["aggregate", "mean", "max", "smooth", "edge"]}
+{"suite": "joint", "name": "similar", "calls": 1000, "policy": "alone", "trial": 1, "seconds": 0.5932123749953462, "info": []}
+{"suite": "joint", "name": "similar", "calls": 1000, "policy": "marginal", "trial": 1, "seconds": 0.5683891249937005, "info": []}
+{"suite": "joint", "name": "similar", "calls": 1000, "policy": "joint", "trial": 1, "seconds": 0.790985957995872, "info": ["aggregate", "mean", "smooth", "edge"]}
+{"suite": "joint", "name": "similar", "calls": 3000, "policy": "numpy", "trial": 1, "seconds": 1.6975068749889033, "info": []}
+{"suite": "joint", "name": "similar", "calls": 3000, "policy": "jit", "trial": 1, "seconds": 0.7421609589946456, "info": ["aggregate", "mean", "max", "smooth", "edge"]}
+{"suite": "joint", "name": "similar", "calls": 3000, "policy": "alone", "trial": 1, "seconds": 1.4547597080090782, "info": ["aggregate", "mean", "smooth", "edge"]}
+{"suite": "joint", "name": "similar", "calls": 3000, "policy": "marginal", "trial": 1, "seconds": 1.3578675830067368, "info": ["aggregate", "mean", "max", "smooth", "edge"]}
+{"suite": "joint", "name": "similar", "calls": 3000, "policy": "joint", "trial": 1, "seconds": 1.0836016250104876, "info": ["aggregate", "mean", "max", "smooth", "edge"]}
+{"suite": "joint", "name": "similar", "calls": 10000, "policy": "numpy", "trial": 1, "seconds": 5.6046125830034725, "info": []}
+{"suite": "joint", "name": "similar", "calls": 10000, "policy": "jit", "trial": 1, "seconds": 1.4935596249997616, "info": ["aggregate", "mean", "max", "smooth", "edge"]}
+{"suite": "joint", "name": "similar", "calls": 10000, "policy": "alone", "trial": 1, "seconds": 2.325782915999298, "info": ["aggregate", "mean", "max", "smooth", "edge"]}
+{"suite": "joint", "name": "similar", "calls": 10000, "policy": "marginal", "trial": 1, "seconds": 2.2148759590054397, "info": ["aggregate", "mean", "max", "smooth", "edge"]}
+{"suite": "joint", "name": "similar", "calls": 10000, "policy": "joint", "trial": 1, "seconds": 1.8695807909971336, "info": ["aggregate", "mean", "max", "smooth", "edge"]}
+{"suite": "joint", "name": "mixed", "calls": 30, "policy": "numpy", "trial": 1, "seconds": 0.019889834002242424, "info": []}
+{"suite": "joint", "name": "mixed", "calls": 30, "policy": "jit", "trial": 1, "seconds": 0.5226747920096386, "info": ["aggregate", "mean", "max", "smooth", "edge", "degree", "linear"]}
+{"suite": "joint", "name": "mixed", "calls": 30, "policy": "alone", "trial": 1, "seconds": 0.022857999996631406, "info": []}
+{"suite": "joint", "name": "mixed", "calls": 30, "policy": "marginal", "trial": 1, "seconds": 0.024382207993767224, "info": []}
+{"suite": "joint", "name": "mixed", "calls": 30, "policy": "joint", "trial": 1, "seconds": 0.02281762500933837, "info": []}
+{"suite": "joint", "name": "mixed", "calls": 100, "policy": "numpy", "trial": 1, "seconds": 0.06171558400092181, "info": []}
+{"suite": "joint", "name": "mixed", "calls": 100, "policy": "jit", "trial": 1, "seconds": 0.523989082998014, "info": ["aggregate", "mean", "max", "smooth", "edge", "degree", "linear"]}
+{"suite": "joint", "name": "mixed", "calls": 100, "policy": "alone", "trial": 1, "seconds": 0.06522083400341216, "info": []}
+{"suite": "joint", "name": "mixed", "calls": 100, "policy": "marginal", "trial": 1, "seconds": 0.06512195798859466, "info": []}
+{"suite": "joint", "name": "mixed", "calls": 100, "policy": "joint", "trial": 1, "seconds": 0.06426270799420308, "info": []}
+{"suite": "joint", "name": "mixed", "calls": 300, "policy": "numpy", "trial": 1, "seconds": 0.18041341700882185, "info": []}
+{"suite": "joint", "name": "mixed", "calls": 300, "policy": "jit", "trial": 1, "seconds": 0.5698652919963934, "info": ["aggregate", "mean", "max", "smooth", "edge", "degree", "linear"]}
+{"suite": "joint", "name": "mixed", "calls": 300, "policy": "alone", "trial": 1, "seconds": 0.18326233301195316, "info": []}
+{"suite": "joint", "name": "mixed", "calls": 300, "policy": "marginal", "trial": 1, "seconds": 0.18104808300267905, "info": []}
+{"suite": "joint", "name": "mixed", "calls": 300, "policy": "joint", "trial": 1, "seconds": 0.18147833299008198, "info": []}
+{"suite": "joint", "name": "mixed", "calls": 1000, "policy": "numpy", "trial": 1, "seconds": 0.570555084006628, "info": []}
+{"suite": "joint", "name": "mixed", "calls": 1000, "policy": "jit", "trial": 1, "seconds": 0.7396881250024308, "info": ["aggregate", "mean", "max", "smooth", "edge", "degree", "linear"]}
+{"suite": "joint", "name": "mixed", "calls": 1000, "policy": "alone", "trial": 1, "seconds": 0.5879337500082329, "info": []}
+{"suite": "joint", "name": "mixed", "calls": 1000, "policy": "marginal", "trial": 1, "seconds": 0.5964169170038076, "info": []}
+{"suite": "joint", "name": "mixed", "calls": 1000, "policy": "joint", "trial": 1, "seconds": 0.8126882500073407, "info": ["aggregate", "mean", "smooth", "edge"]}
+{"suite": "joint", "name": "mixed", "calls": 3000, "policy": "numpy", "trial": 1, "seconds": 1.7308139579981798, "info": []}
+{"suite": "joint", "name": "mixed", "calls": 3000, "policy": "jit", "trial": 1, "seconds": 1.2690049579978222, "info": ["aggregate", "mean", "max", "smooth", "edge", "degree", "linear"]}
+{"suite": "joint", "name": "mixed", "calls": 3000, "policy": "alone", "trial": 1, "seconds": 1.4802872500004014, "info": ["aggregate", "mean", "smooth", "edge"]}
+{"suite": "joint", "name": "mixed", "calls": 3000, "policy": "marginal", "trial": 1, "seconds": 1.4114874170045368, "info": ["aggregate", "mean", "max", "smooth", "edge"]}
+{"suite": "joint", "name": "mixed", "calls": 3000, "policy": "joint", "trial": 1, "seconds": 1.1270874580077361, "info": ["aggregate", "mean", "max", "smooth", "edge"]}
+{"suite": "joint", "name": "mixed", "calls": 10000, "policy": "numpy", "trial": 1, "seconds": 5.958438665998983, "info": []}
+{"suite": "joint", "name": "mixed", "calls": 10000, "policy": "jit", "trial": 1, "seconds": 3.0222850830032257, "info": ["aggregate", "mean", "max", "smooth", "edge", "degree", "linear"]}
+{"suite": "joint", "name": "mixed", "calls": 10000, "policy": "alone", "trial": 1, "seconds": 2.4836335419968236, "info": ["aggregate", "mean", "max", "smooth", "edge"]}
+{"suite": "joint", "name": "mixed", "calls": 10000, "policy": "marginal", "trial": 1, "seconds": 2.3433820420032134, "info": ["aggregate", "mean", "max", "smooth", "edge", "linear"]}
+{"suite": "joint", "name": "mixed", "calls": 10000, "policy": "joint", "trial": 1, "seconds": 2.114290208002785, "info": ["aggregate", "mean", "max", "smooth", "edge", "linear"]}
+{"suite": "joint", "name": "similar", "calls": 30, "policy": "numpy", "trial": 2, "seconds": 0.019054332995438017, "info": []}
+{"suite": "joint", "name": "similar", "calls": 30, "policy": "jit", "trial": 2, "seconds": 0.40442908299155533, "info": ["aggregate", "mean", "max", "smooth", "edge"]}
+{"suite": "joint", "name": "similar", "calls": 30, "policy": "alone", "trial": 2, "seconds": 0.022116583000752144, "info": []}
+{"suite": "joint", "name": "similar", "calls": 30, "policy": "marginal", "trial": 2, "seconds": 0.02169054199475795, "info": []}
+{"suite": "joint", "name": "similar", "calls": 30, "policy": "joint", "trial": 2, "seconds": 0.021941165992757306, "info": []}
+{"suite": "joint", "name": "similar", "calls": 100, "policy": "numpy", "trial": 2, "seconds": 0.05880354199325666, "info": []}
+{"suite": "joint", "name": "similar", "calls": 100, "policy": "jit", "trial": 2, "seconds": 0.4211880420043599, "info": ["aggregate", "mean", "max", "smooth", "edge"]}
+{"suite": "joint", "name": "similar", "calls": 100, "policy": "alone", "trial": 2, "seconds": 0.06610891700256616, "info": []}
+{"suite": "joint", "name": "similar", "calls": 100, "policy": "marginal", "trial": 2, "seconds": 0.06160983399604447, "info": []}
+{"suite": "joint", "name": "similar", "calls": 100, "policy": "joint", "trial": 2, "seconds": 0.062188166004489176, "info": []}
+{"suite": "joint", "name": "similar", "calls": 300, "policy": "numpy", "trial": 2, "seconds": 0.1714641250000568, "info": []}
+{"suite": "joint", "name": "similar", "calls": 300, "policy": "jit", "trial": 2, "seconds": 0.4447817920008674, "info": ["aggregate", "mean", "max", "smooth", "edge"]}
+{"suite": "joint", "name": "similar", "calls": 300, "policy": "alone", "trial": 2, "seconds": 0.1791520419938024, "info": []}
+{"suite": "joint", "name": "similar", "calls": 300, "policy": "marginal", "trial": 2, "seconds": 0.17964249999204185, "info": []}
+{"suite": "joint", "name": "similar", "calls": 300, "policy": "joint", "trial": 2, "seconds": 0.1769622080028057, "info": []}
+{"suite": "joint", "name": "similar", "calls": 1000, "policy": "numpy", "trial": 2, "seconds": 0.5799380839889636, "info": []}
+{"suite": "joint", "name": "similar", "calls": 1000, "policy": "jit", "trial": 2, "seconds": 0.5253542910068063, "info": ["aggregate", "mean", "max", "smooth", "edge"]}
+{"suite": "joint", "name": "similar", "calls": 1000, "policy": "alone", "trial": 2, "seconds": 0.5834782919991994, "info": []}
+{"suite": "joint", "name": "similar", "calls": 1000, "policy": "marginal", "trial": 2, "seconds": 0.5791422079928452, "info": []}
+{"suite": "joint", "name": "similar", "calls": 1000, "policy": "joint", "trial": 2, "seconds": 0.8050319169997238, "info": ["aggregate", "mean", "smooth", "edge"]}
+{"suite": "joint", "name": "similar", "calls": 3000, "policy": "numpy", "trial": 2, "seconds": 1.6943872919946443, "info": []}
+{"suite": "joint", "name": "similar", "calls": 3000, "policy": "jit", "trial": 2, "seconds": 0.7444402080000145, "info": ["aggregate", "mean", "max", "smooth", "edge"]}
+{"suite": "joint", "name": "similar", "calls": 3000, "policy": "alone", "trial": 2, "seconds": 1.4692891660088208, "info": ["aggregate", "mean", "smooth", "edge"]}
+{"suite": "joint", "name": "similar", "calls": 3000, "policy": "marginal", "trial": 2, "seconds": 1.3201484169985633, "info": ["aggregate", "mean", "max", "smooth", "edge"]}
+{"suite": "joint", "name": "similar", "calls": 3000, "policy": "joint", "trial": 2, "seconds": 1.066448625002522, "info": ["aggregate", "mean", "max", "smooth", "edge"]}
+{"suite": "joint", "name": "similar", "calls": 10000, "policy": "numpy", "trial": 2, "seconds": 5.695816250008647, "info": []}
+{"suite": "joint", "name": "similar", "calls": 10000, "policy": "jit", "trial": 2, "seconds": 1.4637476250063628, "info": ["aggregate", "mean", "max", "smooth", "edge"]}
+{"suite": "joint", "name": "similar", "calls": 10000, "policy": "alone", "trial": 2, "seconds": 2.298394208002719, "info": ["aggregate", "mean", "max", "smooth", "edge"]}
+{"suite": "joint", "name": "similar", "calls": 10000, "policy": "marginal", "trial": 2, "seconds": 2.0995869579928694, "info": ["aggregate", "mean", "max", "smooth", "edge"]}
+{"suite": "joint", "name": "similar", "calls": 10000, "policy": "joint", "trial": 2, "seconds": 1.8689823750028154, "info": ["aggregate", "mean", "max", "smooth", "edge"]}
+{"suite": "joint", "name": "mixed", "calls": 30, "policy": "numpy", "trial": 2, "seconds": 0.021371417009504512, "info": []}
+{"suite": "joint", "name": "mixed", "calls": 30, "policy": "jit", "trial": 2, "seconds": 0.49562895800045226, "info": ["aggregate", "mean", "max", "smooth", "edge", "degree", "linear"]}
+{"suite": "joint", "name": "mixed", "calls": 30, "policy": "alone", "trial": 2, "seconds": 0.022709582990501076, "info": []}
+{"suite": "joint", "name": "mixed", "calls": 30, "policy": "marginal", "trial": 2, "seconds": 0.023495542001910508, "info": []}
+{"suite": "joint", "name": "mixed", "calls": 30, "policy": "joint", "trial": 2, "seconds": 0.022521333012264222, "info": []}
+{"suite": "joint", "name": "mixed", "calls": 100, "policy": "numpy", "trial": 2, "seconds": 0.05949795899505261, "info": []}
+{"suite": "joint", "name": "mixed", "calls": 100, "policy": "jit", "trial": 2, "seconds": 0.5110327919974225, "info": ["aggregate", "mean", "max", "smooth", "edge", "degree", "linear"]}
+{"suite": "joint", "name": "mixed", "calls": 100, "policy": "alone", "trial": 2, "seconds": 0.06594112500897609, "info": []}
+{"suite": "joint", "name": "mixed", "calls": 100, "policy": "marginal", "trial": 2, "seconds": 0.06928304200118873, "info": []}
+{"suite": "joint", "name": "mixed", "calls": 100, "policy": "joint", "trial": 2, "seconds": 0.06528716599859763, "info": []}
+{"suite": "joint", "name": "mixed", "calls": 300, "policy": "numpy", "trial": 2, "seconds": 0.17988862500351388, "info": []}
+{"suite": "joint", "name": "mixed", "calls": 300, "policy": "jit", "trial": 2, "seconds": 0.5576797909889137, "info": ["aggregate", "mean", "max", "smooth", "edge", "degree", "linear"]}
+{"suite": "joint", "name": "mixed", "calls": 300, "policy": "alone", "trial": 2, "seconds": 0.18386137498600874, "info": []}
+{"suite": "joint", "name": "mixed", "calls": 300, "policy": "marginal", "trial": 2, "seconds": 0.18187679200491402, "info": []}
+{"suite": "joint", "name": "mixed", "calls": 300, "policy": "joint", "trial": 2, "seconds": 0.18091075000120327, "info": []}
+{"suite": "joint", "name": "mixed", "calls": 1000, "policy": "numpy", "trial": 2, "seconds": 0.5906442090054043, "info": []}
+{"suite": "joint", "name": "mixed", "calls": 1000, "policy": "jit", "trial": 2, "seconds": 0.7586706669972045, "info": ["aggregate", "mean", "max", "smooth", "edge", "degree", "linear"]}
+{"suite": "joint", "name": "mixed", "calls": 1000, "policy": "alone", "trial": 2, "seconds": 0.6128980840003351, "info": []}
+{"suite": "joint", "name": "mixed", "calls": 1000, "policy": "marginal", "trial": 2, "seconds": 0.5946595830027945, "info": []}
+{"suite": "joint", "name": "mixed", "calls": 1000, "policy": "joint", "trial": 2, "seconds": 0.8657331249996787, "info": ["aggregate", "mean", "max", "smooth", "edge"]}
+{"suite": "joint", "name": "mixed", "calls": 3000, "policy": "numpy", "trial": 2, "seconds": 1.760593416998745, "info": []}
+{"suite": "joint", "name": "mixed", "calls": 3000, "policy": "jit", "trial": 2, "seconds": 1.2709773749957094, "info": ["aggregate", "mean", "max", "smooth", "edge", "degree", "linear"]}
+{"suite": "joint", "name": "mixed", "calls": 3000, "policy": "alone", "trial": 2, "seconds": 1.5115092920023017, "info": ["aggregate", "mean", "smooth", "edge"]}
+{"suite": "joint", "name": "mixed", "calls": 3000, "policy": "marginal", "trial": 2, "seconds": 1.396951791990432, "info": ["aggregate", "mean", "max", "smooth", "edge"]}
+{"suite": "joint", "name": "mixed", "calls": 3000, "policy": "joint", "trial": 2, "seconds": 1.1128124999959255, "info": ["aggregate", "mean", "max", "smooth", "edge"]}
+{"suite": "joint", "name": "mixed", "calls": 10000, "policy": "numpy", "trial": 2, "seconds": 5.775282000002335, "info": []}
+{"suite": "joint", "name": "mixed", "calls": 10000, "policy": "jit", "trial": 2, "seconds": 3.0601839580049273, "info": ["aggregate", "mean", "max", "smooth", "edge", "degree", "linear"]}
+{"suite": "joint", "name": "mixed", "calls": 10000, "policy": "alone", "trial": 2, "seconds": 2.5093672910006717, "info": ["aggregate", "mean", "max", "smooth", "edge"]}
+{"suite": "joint", "name": "mixed", "calls": 10000, "policy": "marginal", "trial": 2, "seconds": 2.3630702500086045, "info": ["aggregate", "mean", "max", "smooth", "edge", "linear"]}
+{"suite": "joint", "name": "mixed", "calls": 10000, "policy": "joint", "trial": 2, "seconds": 2.059792792002554, "info": ["aggregate", "mean", "max", "smooth", "edge", "linear"]}
+{"suite": "joint", "name": "similar", "calls": 30, "policy": "numpy", "trial": 3, "seconds": 0.018823499995050952, "info": []}
+{"suite": "joint", "name": "similar", "calls": 30, "policy": "jit", "trial": 3, "seconds": 0.40408020799804945, "info": ["aggregate", "mean", "max", "smooth", "edge"]}
+{"suite": "joint", "name": "similar", "calls": 30, "policy": "alone", "trial": 3, "seconds": 0.021612750002532266, "info": []}
+{"suite": "joint", "name": "similar", "calls": 30, "policy": "marginal", "trial": 3, "seconds": 0.02159479199326597, "info": []}
+{"suite": "joint", "name": "similar", "calls": 30, "policy": "joint", "trial": 3, "seconds": 0.02212737500667572, "info": []}
+{"suite": "joint", "name": "similar", "calls": 100, "policy": "numpy", "trial": 3, "seconds": 0.0597886670002481, "info": []}
+{"suite": "joint", "name": "similar", "calls": 100, "policy": "jit", "trial": 3, "seconds": 0.41882579200319014, "info": ["aggregate", "mean", "max", "smooth", "edge"]}
+{"suite": "joint", "name": "similar", "calls": 100, "policy": "alone", "trial": 3, "seconds": 0.06563974999880884, "info": []}
+{"suite": "joint", "name": "similar", "calls": 100, "policy": "marginal", "trial": 3, "seconds": 0.06366483299643733, "info": []}
+{"suite": "joint", "name": "similar", "calls": 100, "policy": "joint", "trial": 3, "seconds": 0.06058637499518227, "info": []}
+{"suite": "joint", "name": "similar", "calls": 300, "policy": "numpy", "trial": 3, "seconds": 0.17535604200384114, "info": []}
+{"suite": "joint", "name": "similar", "calls": 300, "policy": "jit", "trial": 3, "seconds": 0.45476475000032224, "info": ["aggregate", "mean", "max", "smooth", "edge"]}
+{"suite": "joint", "name": "similar", "calls": 300, "policy": "alone", "trial": 3, "seconds": 0.1845035000005737, "info": []}
+{"suite": "joint", "name": "similar", "calls": 300, "policy": "marginal", "trial": 3, "seconds": 0.18057708400010597, "info": []}
+{"suite": "joint", "name": "similar", "calls": 300, "policy": "joint", "trial": 3, "seconds": 0.17509608299587853, "info": []}
+{"suite": "joint", "name": "similar", "calls": 1000, "policy": "numpy", "trial": 3, "seconds": 0.5580309170036344, "info": []}
+{"suite": "joint", "name": "similar", "calls": 1000, "policy": "jit", "trial": 3, "seconds": 0.5175470409885747, "info": ["aggregate", "mean", "max", "smooth", "edge"]}
+{"suite": "joint", "name": "similar", "calls": 1000, "policy": "alone", "trial": 3, "seconds": 0.5790136249997886, "info": []}
+{"suite": "joint", "name": "similar", "calls": 1000, "policy": "marginal", "trial": 3, "seconds": 0.5833628749969648, "info": []}
+{"suite": "joint", "name": "similar", "calls": 1000, "policy": "joint", "trial": 3, "seconds": 0.8018429579969961, "info": ["aggregate", "mean", "smooth", "edge"]}
+{"suite": "joint", "name": "similar", "calls": 3000, "policy": "numpy", "trial": 3, "seconds": 1.6846187499904772, "info": []}
+{"suite": "joint", "name": "similar", "calls": 3000, "policy": "jit", "trial": 3, "seconds": 0.7649177920102375, "info": ["aggregate", "mean", "max", "smooth", "edge"]}
+{"suite": "joint", "name": "similar", "calls": 3000, "policy": "alone", "trial": 3, "seconds": 1.4278400839975802, "info": ["aggregate", "mean", "smooth", "edge"]}
+{"suite": "joint", "name": "similar", "calls": 3000, "policy": "marginal", "trial": 3, "seconds": 1.3293871249916265, "info": ["aggregate", "mean", "max", "smooth", "edge"]}
+{"suite": "joint", "name": "similar", "calls": 3000, "policy": "joint", "trial": 3, "seconds": 1.0601433330011787, "info": ["aggregate", "mean", "max", "smooth", "edge"]}
+{"suite": "joint", "name": "similar", "calls": 10000, "policy": "numpy", "trial": 3, "seconds": 5.604468666002504, "info": []}
+{"suite": "joint", "name": "similar", "calls": 10000, "policy": "jit", "trial": 3, "seconds": 1.452933666005265, "info": ["aggregate", "mean", "max", "smooth", "edge"]}
+{"suite": "joint", "name": "similar", "calls": 10000, "policy": "alone", "trial": 3, "seconds": 2.3031211249908665, "info": ["aggregate", "mean", "max", "smooth", "edge"]}
+{"suite": "joint", "name": "similar", "calls": 10000, "policy": "marginal", "trial": 3, "seconds": 2.092571000001044, "info": ["aggregate", "mean", "max", "smooth", "edge"]}
+{"suite": "joint", "name": "similar", "calls": 10000, "policy": "joint", "trial": 3, "seconds": 1.8441428749938495, "info": ["aggregate", "mean", "max", "smooth", "edge"]}
+{"suite": "joint", "name": "mixed", "calls": 30, "policy": "numpy", "trial": 3, "seconds": 0.01952299999538809, "info": []}
+{"suite": "joint", "name": "mixed", "calls": 30, "policy": "jit", "trial": 3, "seconds": 0.4895362499955809, "info": ["aggregate", "mean", "max", "smooth", "edge", "degree", "linear"]}
+{"suite": "joint", "name": "mixed", "calls": 30, "policy": "alone", "trial": 3, "seconds": 0.02228254200599622, "info": []}
+{"suite": "joint", "name": "mixed", "calls": 30, "policy": "marginal", "trial": 3, "seconds": 0.02261858299607411, "info": []}
+{"suite": "joint", "name": "mixed", "calls": 30, "policy": "joint", "trial": 3, "seconds": 0.02241295899148099, "info": []}
+{"suite": "joint", "name": "mixed", "calls": 100, "policy": "numpy", "trial": 3, "seconds": 0.060178625004482456, "info": []}
+{"suite": "joint", "name": "mixed", "calls": 100, "policy": "jit", "trial": 3, "seconds": 0.5093877080071252, "info": ["aggregate", "mean", "max", "smooth", "edge", "degree", "linear"]}
+{"suite": "joint", "name": "mixed", "calls": 100, "policy": "alone", "trial": 3, "seconds": 0.06435295898700133, "info": []}
+{"suite": "joint", "name": "mixed", "calls": 100, "policy": "marginal", "trial": 3, "seconds": 0.06767950000357814, "info": []}
+{"suite": "joint", "name": "mixed", "calls": 100, "policy": "joint", "trial": 3, "seconds": 0.06545741599984467, "info": []}
+{"suite": "joint", "name": "mixed", "calls": 300, "policy": "numpy", "trial": 3, "seconds": 0.17919070800417103, "info": []}
+{"suite": "joint", "name": "mixed", "calls": 300, "policy": "jit", "trial": 3, "seconds": 0.638266832989757, "info": ["aggregate", "mean", "max", "smooth", "edge", "degree", "linear"]}
+{"suite": "joint", "name": "mixed", "calls": 300, "policy": "alone", "trial": 3, "seconds": 0.1875791670026956, "info": []}
+{"suite": "joint", "name": "mixed", "calls": 300, "policy": "marginal", "trial": 3, "seconds": 0.18734262499492615, "info": []}
+{"suite": "joint", "name": "mixed", "calls": 300, "policy": "joint", "trial": 3, "seconds": 0.1829557089949958, "info": []}
+{"suite": "joint", "name": "mixed", "calls": 1000, "policy": "numpy", "trial": 3, "seconds": 0.5972723750019213, "info": []}
+{"suite": "joint", "name": "mixed", "calls": 1000, "policy": "jit", "trial": 3, "seconds": 0.7475932919915067, "info": ["aggregate", "mean", "max", "smooth", "edge", "degree", "linear"]}
+{"suite": "joint", "name": "mixed", "calls": 1000, "policy": "alone", "trial": 3, "seconds": 0.60755450000579, "info": []}
+{"suite": "joint", "name": "mixed", "calls": 1000, "policy": "marginal", "trial": 3, "seconds": 0.5994275839912007, "info": []}
+{"suite": "joint", "name": "mixed", "calls": 1000, "policy": "joint", "trial": 3, "seconds": 0.8153854999982286, "info": ["aggregate", "mean", "smooth", "edge"]}
+{"suite": "joint", "name": "mixed", "calls": 3000, "policy": "numpy", "trial": 3, "seconds": 1.7770620830124244, "info": []}
+{"suite": "joint", "name": "mixed", "calls": 3000, "policy": "jit", "trial": 3, "seconds": 1.2414753750053933, "info": ["aggregate", "mean", "max", "smooth", "edge", "degree", "linear"]}
+{"suite": "joint", "name": "mixed", "calls": 3000, "policy": "alone", "trial": 3, "seconds": 1.4928445830009878, "info": ["aggregate", "mean", "smooth", "edge"]}
+{"suite": "joint", "name": "mixed", "calls": 3000, "policy": "marginal", "trial": 3, "seconds": 1.3827061659976607, "info": ["aggregate", "mean", "max", "smooth", "edge"]}
+{"suite": "joint", "name": "mixed", "calls": 3000, "policy": "joint", "trial": 3, "seconds": 1.1200920419942122, "info": ["aggregate", "mean", "max", "smooth", "edge"]}
+{"suite": "joint", "name": "mixed", "calls": 10000, "policy": "numpy", "trial": 3, "seconds": 5.719384916999843, "info": []}
+{"suite": "joint", "name": "mixed", "calls": 10000, "policy": "jit", "trial": 3, "seconds": 2.935398957997677, "info": ["aggregate", "mean", "max", "smooth", "edge", "degree", "linear"]}
+{"suite": "joint", "name": "mixed", "calls": 10000, "policy": "alone", "trial": 3, "seconds": 2.4645903339987854, "info": ["aggregate", "mean", "max", "smooth", "edge"]}
+{"suite": "joint", "name": "mixed", "calls": 10000, "policy": "marginal", "trial": 3, "seconds": 2.3513371250010096, "info": ["aggregate", "mean", "max", "smooth", "edge", "linear"]}
+{"suite": "joint", "name": "mixed", "calls": 10000, "policy": "joint", "trial": 3, "seconds": 2.0351459170051385, "info": ["aggregate", "mean", "max", "smooth", "edge", "linear"]}
+{"suite": "joint", "name": "similar", "calls": 30, "policy": "numpy", "trial": 4, "seconds": 0.019769833001191728, "info": []}
+{"suite": "joint", "name": "similar", "calls": 30, "policy": "jit", "trial": 4, "seconds": 0.40847391600254923, "info": ["aggregate", "mean", "max", "smooth", "edge"]}
+{"suite": "joint", "name": "similar", "calls": 30, "policy": "alone", "trial": 4, "seconds": 0.02220362500520423, "info": []}
+{"suite": "joint", "name": "similar", "calls": 30, "policy": "marginal", "trial": 4, "seconds": 0.021844167000381276, "info": []}
+{"suite": "joint", "name": "similar", "calls": 30, "policy": "joint", "trial": 4, "seconds": 0.02188275000662543, "info": []}
+{"suite": "joint", "name": "similar", "calls": 100, "policy": "numpy", "trial": 4, "seconds": 0.05874691699864343, "info": []}
+{"suite": "joint", "name": "similar", "calls": 100, "policy": "jit", "trial": 4, "seconds": 0.4234277500072494, "info": ["aggregate", "mean", "max", "smooth", "edge"]}
+{"suite": "joint", "name": "similar", "calls": 100, "policy": "alone", "trial": 4, "seconds": 0.06146095799340401, "info": []}
+{"suite": "joint", "name": "similar", "calls": 100, "policy": "marginal", "trial": 4, "seconds": 0.06173854098597076, "info": []}
+{"suite": "joint", "name": "similar", "calls": 100, "policy": "joint", "trial": 4, "seconds": 0.06413691698980983, "info": []}
+{"suite": "joint", "name": "similar", "calls": 300, "policy": "numpy", "trial": 4, "seconds": 0.17441337500349618, "info": []}
+{"suite": "joint", "name": "similar", "calls": 300, "policy": "jit", "trial": 4, "seconds": 0.44419612499768846, "info": ["aggregate", "mean", "max", "smooth", "edge"]}
+{"suite": "joint", "name": "similar", "calls": 300, "policy": "alone", "trial": 4, "seconds": 0.17696270800661296, "info": []}
+{"suite": "joint", "name": "similar", "calls": 300, "policy": "marginal", "trial": 4, "seconds": 0.1776845419954043, "info": []}
+{"suite": "joint", "name": "similar", "calls": 300, "policy": "joint", "trial": 4, "seconds": 0.17719933298940305, "info": []}
+{"suite": "joint", "name": "similar", "calls": 1000, "policy": "numpy", "trial": 4, "seconds": 0.5605774580035359, "info": []}
+{"suite": "joint", "name": "similar", "calls": 1000, "policy": "jit", "trial": 4, "seconds": 0.5278351669985568, "info": ["aggregate", "mean", "max", "smooth", "edge"]}
+{"suite": "joint", "name": "similar", "calls": 1000, "policy": "alone", "trial": 4, "seconds": 0.5850580830010585, "info": []}
+{"suite": "joint", "name": "similar", "calls": 1000, "policy": "marginal", "trial": 4, "seconds": 0.5693557499907911, "info": []}
+{"suite": "joint", "name": "similar", "calls": 1000, "policy": "joint", "trial": 4, "seconds": 0.8046007920056581, "info": ["aggregate", "mean", "smooth", "edge"]}
+{"suite": "joint", "name": "similar", "calls": 3000, "policy": "numpy", "trial": 4, "seconds": 1.7285775409982307, "info": []}
+{"suite": "joint", "name": "similar", "calls": 3000, "policy": "jit", "trial": 4, "seconds": 0.7210626250016503, "info": ["aggregate", "mean", "max", "smooth", "edge"]}
+{"suite": "joint", "name": "similar", "calls": 3000, "policy": "alone", "trial": 4, "seconds": 1.4201360000006389, "info": ["aggregate", "mean", "smooth", "edge"]}
+{"suite": "joint", "name": "similar", "calls": 3000, "policy": "marginal", "trial": 4, "seconds": 1.3341191660001641, "info": ["aggregate", "mean", "max", "smooth", "edge"]}
+{"suite": "joint", "name": "similar", "calls": 3000, "policy": "joint", "trial": 4, "seconds": 1.055082416991354, "info": ["aggregate", "mean", "max", "smooth", "edge"]}
+{"suite": "joint", "name": "similar", "calls": 10000, "policy": "numpy", "trial": 4, "seconds": 5.539810333008063, "info": []}
+{"suite": "joint", "name": "similar", "calls": 10000, "policy": "jit", "trial": 4, "seconds": 1.4580197909963317, "info": ["aggregate", "mean", "max", "smooth", "edge"]}
+{"suite": "joint", "name": "similar", "calls": 10000, "policy": "alone", "trial": 4, "seconds": 2.2948153750039637, "info": ["aggregate", "mean", "max", "smooth", "edge"]}
+{"suite": "joint", "name": "similar", "calls": 10000, "policy": "marginal", "trial": 4, "seconds": 2.0994479170039995, "info": ["aggregate", "mean", "max", "smooth", "edge"]}
+{"suite": "joint", "name": "similar", "calls": 10000, "policy": "joint", "trial": 4, "seconds": 1.8463974589976715, "info": ["aggregate", "mean", "max", "smooth", "edge"]}
+{"suite": "joint", "name": "mixed", "calls": 30, "policy": "numpy", "trial": 4, "seconds": 0.019427207997068763, "info": []}
+{"suite": "joint", "name": "mixed", "calls": 30, "policy": "jit", "trial": 4, "seconds": 0.5071265419974225, "info": ["aggregate", "mean", "max", "smooth", "edge", "degree", "linear"]}
+{"suite": "joint", "name": "mixed", "calls": 30, "policy": "alone", "trial": 4, "seconds": 0.023857416992541403, "info": []}
+{"suite": "joint", "name": "mixed", "calls": 30, "policy": "marginal", "trial": 4, "seconds": 0.024221916988608427, "info": []}
+{"suite": "joint", "name": "mixed", "calls": 30, "policy": "joint", "trial": 4, "seconds": 0.02280183399852831, "info": []}
+{"suite": "joint", "name": "mixed", "calls": 100, "policy": "numpy", "trial": 4, "seconds": 0.06137999999918975, "info": []}
+{"suite": "joint", "name": "mixed", "calls": 100, "policy": "jit", "trial": 4, "seconds": 0.5246318749996135, "info": ["aggregate", "mean", "max", "smooth", "edge", "degree", "linear"]}
+{"suite": "joint", "name": "mixed", "calls": 100, "policy": "alone", "trial": 4, "seconds": 0.06592887500301003, "info": []}
+{"suite": "joint", "name": "mixed", "calls": 100, "policy": "marginal", "trial": 4, "seconds": 0.06735658401157707, "info": []}
+{"suite": "joint", "name": "mixed", "calls": 100, "policy": "joint", "trial": 4, "seconds": 0.06314566699438728, "info": []}
+{"suite": "joint", "name": "mixed", "calls": 300, "policy": "numpy", "trial": 4, "seconds": 0.17873979100841098, "info": []}
+{"suite": "joint", "name": "mixed", "calls": 300, "policy": "jit", "trial": 4, "seconds": 0.5822242080030264, "info": ["aggregate", "mean", "max", "smooth", "edge", "degree", "linear"]}
+{"suite": "joint", "name": "mixed", "calls": 300, "policy": "alone", "trial": 4, "seconds": 0.18710524999187328, "info": []}
+{"suite": "joint", "name": "mixed", "calls": 300, "policy": "marginal", "trial": 4, "seconds": 0.18251612500171177, "info": []}
+{"suite": "joint", "name": "mixed", "calls": 300, "policy": "joint", "trial": 4, "seconds": 0.18598262500017881, "info": []}
+{"suite": "joint", "name": "mixed", "calls": 1000, "policy": "numpy", "trial": 4, "seconds": 0.5873611660063034, "info": []}
+{"suite": "joint", "name": "mixed", "calls": 1000, "policy": "jit", "trial": 4, "seconds": 0.7503324999997858, "info": ["aggregate", "mean", "max", "smooth", "edge", "degree", "linear"]}
+{"suite": "joint", "name": "mixed", "calls": 1000, "policy": "alone", "trial": 4, "seconds": 0.6043967919977149, "info": []}
+{"suite": "joint", "name": "mixed", "calls": 1000, "policy": "marginal", "trial": 4, "seconds": 0.5905799169995589, "info": []}
+{"suite": "joint", "name": "mixed", "calls": 1000, "policy": "joint", "trial": 4, "seconds": 0.8095755829999689, "info": ["aggregate", "mean", "smooth", "edge"]}
+{"suite": "joint", "name": "mixed", "calls": 3000, "policy": "numpy", "trial": 4, "seconds": 1.7651428329991177, "info": []}
+{"suite": "joint", "name": "mixed", "calls": 3000, "policy": "jit", "trial": 4, "seconds": 1.2706507080001757, "info": ["aggregate", "mean", "max", "smooth", "edge", "degree", "linear"]}
+{"suite": "joint", "name": "mixed", "calls": 3000, "policy": "alone", "trial": 4, "seconds": 1.4930988749983953, "info": ["aggregate", "mean", "smooth", "edge"]}
+{"suite": "joint", "name": "mixed", "calls": 3000, "policy": "marginal", "trial": 4, "seconds": 1.3955987079971237, "info": ["aggregate", "mean", "max", "smooth", "edge"]}
+{"suite": "joint", "name": "mixed", "calls": 3000, "policy": "joint", "trial": 4, "seconds": 1.1256330409960356, "info": ["aggregate", "mean", "max", "smooth", "edge"]}
+{"suite": "joint", "name": "mixed", "calls": 10000, "policy": "numpy", "trial": 4, "seconds": 5.761915166003746, "info": []}
+{"suite": "joint", "name": "mixed", "calls": 10000, "policy": "jit", "trial": 4, "seconds": 2.9968069579917938, "info": ["aggregate", "mean", "max", "smooth", "edge", "degree", "linear"]}
+{"suite": "joint", "name": "mixed", "calls": 10000, "policy": "alone", "trial": 4, "seconds": 2.486524042004021, "info": ["aggregate", "mean", "max", "smooth", "edge"]}
+{"suite": "joint", "name": "mixed", "calls": 10000, "policy": "marginal", "trial": 4, "seconds": 2.3493510840053204, "info": ["aggregate", "mean", "max", "smooth", "edge", "linear"]}
+{"suite": "joint", "name": "mixed", "calls": 10000, "policy": "joint", "trial": 4, "seconds": 2.033697041988489, "info": ["aggregate", "mean", "max", "smooth", "edge", "linear"]}
+{"suite": "large", "name": "uniform:1000000:edge", "calls": 10, "policy": "jit", "trial": 0, "seconds": 2.659895167002105, "info": ""}
+{"suite": "large", "name": "uniform:1000000:edge", "calls": 10, "policy": "learned", "trial": 0, "seconds": 4.455308167001931, "info": ""}
+{"suite": "large", "name": "uniform:1000000:edge", "calls": 50, "policy": "jit", "trial": 0, "seconds": 11.946908583006007, "info": ""}
+{"suite": "large", "name": "uniform:1000000:edge", "calls": 50, "policy": "learned", "trial": 0, "seconds": 13.244174292005482, "info": ""}
+{"suite": "large", "name": "power law:1000000:edge", "calls": 10, "policy": "jit", "trial": 0, "seconds": 1.7336082080000779, "info": ""}
+{"suite": "large", "name": "power law:1000000:edge", "calls": 10, "policy": "learned", "trial": 0, "seconds": 2.9944030000042403, "info": ""}
+{"suite": "large", "name": "power law:1000000:edge", "calls": 50, "policy": "jit", "trial": 0, "seconds": 7.600710041006096, "info": ""}
+{"suite": "large", "name": "power law:1000000:edge", "calls": 50, "policy": "learned", "trial": 0, "seconds": 9.209384375004447, "info": ""}
+{"suite": "large", "name": "community:1000000:edge", "calls": 10, "policy": "jit", "trial": 0, "seconds": 2.528881249992992, "info": ""}
+{"suite": "large", "name": "community:1000000:edge", "calls": 10, "policy": "learned", "trial": 0, "seconds": 3.7970440419885563, "info": ""}
+{"suite": "large", "name": "community:1000000:edge", "calls": 50, "policy": "jit", "trial": 0, "seconds": 11.84460849998868, "info": ""}
+{"suite": "large", "name": "community:1000000:edge", "calls": 50, "policy": "learned", "trial": 0, "seconds": 13.286860958003672, "info": ""}
+{"suite": "large", "name": "loose community:1000000:edge", "calls": 10, "policy": "jit", "trial": 0, "seconds": 2.5573239579971414, "info": ""}
+{"suite": "large", "name": "loose community:1000000:edge", "calls": 10, "policy": "learned", "trial": 0, "seconds": 3.9215834999922663, "info": ""}
+{"suite": "large", "name": "loose community:1000000:edge", "calls": 50, "policy": "jit", "trial": 0, "seconds": 11.913523916999111, "info": ""}
+{"suite": "large", "name": "loose community:1000000:edge", "calls": 50, "policy": "learned", "trial": 0, "seconds": 13.18304387498938, "info": ""}
+{"suite": "large", "name": "mesh:1000000:edge", "calls": 10, "policy": "jit", "trial": 0, "seconds": 2.540156625007512, "info": ""}
+{"suite": "large", "name": "mesh:1000000:edge", "calls": 10, "policy": "learned", "trial": 0, "seconds": 3.8351660829939647, "info": ""}
+{"suite": "large", "name": "mesh:1000000:edge", "calls": 50, "policy": "jit", "trial": 0, "seconds": 12.032316917000571, "info": ""}
+{"suite": "large", "name": "mesh:1000000:edge", "calls": 50, "policy": "learned", "trial": 0, "seconds": 13.290161542012356, "info": ""}
+{"suite": "large", "name": "mesh, good order:1000000:edge", "calls": 10, "policy": "jit", "trial": 0, "seconds": 0.5144775840017246, "info": ""}
+{"suite": "large", "name": "mesh, good order:1000000:edge", "calls": 10, "policy": "learned", "trial": 0, "seconds": 1.7304152500000782, "info": ""}
+{"suite": "large", "name": "mesh, good order:1000000:edge", "calls": 50, "policy": "jit", "trial": 0, "seconds": 1.8477793329948327, "info": ""}
+{"suite": "large", "name": "mesh, good order:1000000:edge", "calls": 50, "policy": "learned", "trial": 0, "seconds": 3.050695333004114, "info": ""}
+{"suite": "large", "name": "uniform:1000000:edge", "calls": 10, "policy": "jit", "trial": 1, "seconds": 2.5142895830067573, "info": ""}
+{"suite": "large", "name": "uniform:1000000:edge", "calls": 10, "policy": "learned", "trial": 1, "seconds": 3.8078689170069993, "info": ""}
+{"suite": "large", "name": "uniform:1000000:edge", "calls": 50, "policy": "jit", "trial": 1, "seconds": 12.02445950001129, "info": ""}
+{"suite": "large", "name": "uniform:1000000:edge", "calls": 50, "policy": "learned", "trial": 1, "seconds": 13.203725540995947, "info": ""}
+{"suite": "large", "name": "power law:1000000:edge", "calls": 10, "policy": "jit", "trial": 1, "seconds": 1.6885092500015162, "info": ""}
+{"suite": "large", "name": "power law:1000000:edge", "calls": 10, "policy": "learned", "trial": 1, "seconds": 2.9204866249929182, "info": ""}
+{"suite": "large", "name": "power law:1000000:edge", "calls": 50, "policy": "jit", "trial": 1, "seconds": 7.669181750010466, "info": ""}
+{"suite": "large", "name": "power law:1000000:edge", "calls": 50, "policy": "learned", "trial": 1, "seconds": 8.975738832989009, "info": ""}
+{"suite": "large", "name": "community:1000000:edge", "calls": 10, "policy": "jit", "trial": 1, "seconds": 2.5370079999993322, "info": ""}
+{"suite": "large", "name": "community:1000000:edge", "calls": 10, "policy": "learned", "trial": 1, "seconds": 3.8349115830060327, "info": ""}
+{"suite": "large", "name": "community:1000000:edge", "calls": 50, "policy": "jit", "trial": 1, "seconds": 11.870400833009626, "info": ""}
+{"suite": "large", "name": "community:1000000:edge", "calls": 50, "policy": "learned", "trial": 1, "seconds": 13.241321916008019, "info": ""}
+{"suite": "large", "name": "loose community:1000000:edge", "calls": 10, "policy": "jit", "trial": 1, "seconds": 2.559974083007546, "info": ""}
+{"suite": "large", "name": "loose community:1000000:edge", "calls": 10, "policy": "learned", "trial": 1, "seconds": 3.858240500005195, "info": ""}
+{"suite": "large", "name": "loose community:1000000:edge", "calls": 50, "policy": "jit", "trial": 1, "seconds": 12.09837375000643, "info": ""}
+{"suite": "large", "name": "loose community:1000000:edge", "calls": 50, "policy": "learned", "trial": 1, "seconds": 13.371165999997174, "info": ""}
+{"suite": "large", "name": "mesh:1000000:edge", "calls": 10, "policy": "jit", "trial": 1, "seconds": 2.565365792004741, "info": ""}
+{"suite": "large", "name": "mesh:1000000:edge", "calls": 10, "policy": "learned", "trial": 1, "seconds": 3.896301417000359, "info": ""}
+{"suite": "large", "name": "mesh:1000000:edge", "calls": 50, "policy": "jit", "trial": 1, "seconds": 12.085800625005504, "info": ""}
+{"suite": "large", "name": "mesh:1000000:edge", "calls": 50, "policy": "learned", "trial": 1, "seconds": 13.324142334007774, "info": ""}
+{"suite": "large", "name": "mesh, good order:1000000:edge", "calls": 10, "policy": "jit", "trial": 1, "seconds": 0.5058705830015242, "info": ""}
+{"suite": "large", "name": "mesh, good order:1000000:edge", "calls": 10, "policy": "learned", "trial": 1, "seconds": 1.747089208001853, "info": ""}
+{"suite": "large", "name": "mesh, good order:1000000:edge", "calls": 50, "policy": "jit", "trial": 1, "seconds": 1.8120520420052344, "info": ""}
+{"suite": "large", "name": "mesh, good order:1000000:edge", "calls": 50, "policy": "learned", "trial": 1, "seconds": 2.9779268330021296, "info": ""}
+{"suite": "large", "name": "uniform:1000000:edge", "calls": 10, "policy": "jit", "trial": 2, "seconds": 2.5643577500013635, "info": ""}
+{"suite": "large", "name": "uniform:1000000:edge", "calls": 10, "policy": "learned", "trial": 2, "seconds": 3.8864807920035673, "info": ""}
+{"suite": "large", "name": "uniform:1000000:edge", "calls": 50, "policy": "jit", "trial": 2, "seconds": 12.016946791991359, "info": ""}
+{"suite": "large", "name": "uniform:1000000:edge", "calls": 50, "policy": "learned", "trial": 2, "seconds": 13.066756458007148, "info": ""}
+{"suite": "large", "name": "power law:1000000:edge", "calls": 10, "policy": "jit", "trial": 2, "seconds": 1.6739280830079224, "info": ""}
+{"suite": "large", "name": "power law:1000000:edge", "calls": 10, "policy": "learned", "trial": 2, "seconds": 2.9518058329995256, "info": ""}
+{"suite": "large", "name": "power law:1000000:edge", "calls": 50, "policy": "jit", "trial": 2, "seconds": 7.672477542000706, "info": ""}
+{"suite": "large", "name": "power law:1000000:edge", "calls": 50, "policy": "learned", "trial": 2, "seconds": 9.011410459002946, "info": ""}
+{"suite": "large", "name": "community:1000000:edge", "calls": 10, "policy": "jit", "trial": 2, "seconds": 2.526377665999462, "info": ""}
+{"suite": "large", "name": "community:1000000:edge", "calls": 10, "policy": "learned", "trial": 2, "seconds": 3.7636092500033556, "info": ""}
+{"suite": "large", "name": "community:1000000:edge", "calls": 50, "policy": "jit", "trial": 2, "seconds": 11.953655500008608, "info": ""}
+{"suite": "large", "name": "community:1000000:edge", "calls": 50, "policy": "learned", "trial": 2, "seconds": 13.129001499997685, "info": ""}
+{"suite": "large", "name": "loose community:1000000:edge", "calls": 10, "policy": "jit", "trial": 2, "seconds": 2.526456291991053, "info": ""}
+{"suite": "large", "name": "loose community:1000000:edge", "calls": 10, "policy": "learned", "trial": 2, "seconds": 3.786340459002531, "info": ""}
+{"suite": "large", "name": "loose community:1000000:edge", "calls": 50, "policy": "jit", "trial": 2, "seconds": 11.879418665994308, "info": ""}
+{"suite": "large", "name": "loose community:1000000:edge", "calls": 50, "policy": "learned", "trial": 2, "seconds": 13.140665083992644, "info": ""}
+{"suite": "large", "name": "mesh:1000000:edge", "calls": 10, "policy": "jit", "trial": 2, "seconds": 2.5299508339958265, "info": ""}
+{"suite": "large", "name": "mesh:1000000:edge", "calls": 10, "policy": "learned", "trial": 2, "seconds": 3.751828958003898, "info": ""}
+{"suite": "large", "name": "mesh:1000000:edge", "calls": 50, "policy": "jit", "trial": 2, "seconds": 11.945422624994535, "info": ""}
+{"suite": "large", "name": "mesh:1000000:edge", "calls": 50, "policy": "learned", "trial": 2, "seconds": 14.259629332998884, "info": ""}
+{"suite": "large", "name": "mesh, good order:1000000:edge", "calls": 10, "policy": "jit", "trial": 2, "seconds": 0.5279917919979198, "info": ""}
+{"suite": "large", "name": "mesh, good order:1000000:edge", "calls": 10, "policy": "learned", "trial": 2, "seconds": 2.6112802919960814, "info": ""}
+{"suite": "large", "name": "mesh, good order:1000000:edge", "calls": 50, "policy": "jit", "trial": 2, "seconds": 1.9508672910014866, "info": ""}
+{"suite": "large", "name": "mesh, good order:1000000:edge", "calls": 50, "policy": "learned", "trial": 2, "seconds": 3.259107292004046, "info": ""}

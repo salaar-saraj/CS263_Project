@@ -2,7 +2,7 @@
 renumber a graph. Every run is a fresh process; results in results/graph_aware.
 
   calibrate  compile costs alone and in ordered pairs, for CompileCosts.fit
-  run        all cases (resumes; --suite joint | reorder | adopt, --max-seconds)
+  run        all cases (resumes; --suite joint | large | reorder | adopt, --max-seconds)
   report     tables, written to results/graph_aware/report.md
 
 joint: a program calls each of its kernels once per round on a 3,000-node graph.
@@ -12,6 +12,7 @@ joint: a program calls each of its kernels once per round on a 3,000-node graph.
     alone     each kernel waits for its full stand-alone compile cost
     marginal  each kernel waits for its own cost, less what is already paid for
     joint     JointRuntime: compiles the set whose NumPy time first covers its cost
+large: million-node graphs, vector messages: LearnedRuntime against always Numba.
 reorder: one graph, N calls, shuffled numbering except "mesh, good order". Policies:
     jit              compile at the first call, keep the numbering
     jit+reorder      also renumber before the first call
@@ -25,6 +26,7 @@ adopt: like reorder, but the program keeps its data in the new numbering, so fea
 import argparse
 import itertools
 import json
+import os
 import subprocess
 import sys
 from collections import defaultdict
@@ -34,11 +36,12 @@ from time import perf_counter
 import numpy as np
 from benchmarks.learned import GUESS, run_cases, size_of
 
-OUT = Path("results/graph_aware")
+OUT = Path(os.environ.get("RESULTS", "results")) / "graph_aware"
 RUNS, COSTS = OUT / "runs.jsonl", OUT / "compile_costs.json"
 PROGRAMS = {"similar": ("aggregate", "mean", "max", "smooth", "edge"),
             "mixed": ("aggregate", "mean", "max", "smooth", "edge", "degree", "linear")}
 JOINT = ("numpy", "jit", "alone", "marginal", "joint")
+LARGE = ("jit", "learned")
 REORDER = ("jit", "jit+reorder", "learned", "learned+reorder", "learned+check")
 GRAPHS = ("uniform", "power law", "community", "loose community", "mesh", "mesh, good order")
 
@@ -167,6 +170,8 @@ def all_cases():
         for n in (30, 100, 300, 1_000, 3_000, 10_000):
             yield dict(suite="joint", name=name, calls=n), JOINT
     for kind in GRAPHS:
+        for n in (10, 50):
+            yield dict(suite="large", name=f"{kind}:1000000:edge", calls=n), LARGE
         for nodes, op, counts in ((100_000, "aggregate", (10, 100, 1_000)),
                                   (100_000, "edge", (10, 100, 1_000)),
                                   (1_000_000, "aggregate", (10, 100, 500)),
@@ -187,16 +192,16 @@ def load():
 
 
 def ratios(data, suite):
-    """Time over the better of the suite's two fixed policies."""
+    """Time over the best of the suite's fixed policies."""
     fixed = dict(joint=("numpy", "jit"), reorder=("jit", "jit+reorder"),
-                 adopt=("jit", "jit+reorder"))[suite]
+                 adopt=("jit", "jit+reorder"), large=("jit",))[suite]
     return {case: {p: t / min(by[f] for f in fixed) for p, t in by.items()}
             for case, by in data.items() if case[0] == suite}
 
 
 def report():
     data, lines = load(), []
-    for suite, policies in (("joint", JOINT), ("reorder", REORDER), ("adopt", REORDER)):
+    for suite, policies in (("joint", JOINT), ("large", LARGE), ("reorder", REORDER), ("adopt", REORDER)):
         table = ratios(data, suite)
         if not table:
             continue
@@ -220,7 +225,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("command", nargs="?", choices=("calibrate", "run", "report"))
-    parser.add_argument("--suite", choices=("joint", "reorder", "adopt"))
+    parser.add_argument("--suite", choices=("joint", "large", "reorder", "adopt"))
     parser.add_argument("--trials", type=int, default=3)
     parser.add_argument("--max-seconds", type=float, default=float("inf"))
     parser.add_argument("--worker")
@@ -234,8 +239,9 @@ def main():
         return print("RESULT " + json.dumps(work(r, r["policy"])))
     OUT.mkdir(parents=True, exist_ok=True)
     if args.command == "run":
-        for kind, nodes in itertools.product(GRAPHS, (100_000, 1_000_000)):
-            make_graph(kind, nodes)
+        if args.suite != "joint":  # the joint programs use small graphs of their own
+            for kind, nodes in itertools.product(GRAPHS, (100_000, 1_000_000)):
+                make_graph(kind, nodes)
         run_cases("benchmarks.graph_aware", RUNS, [
             dict(**case, policy=p, trial=t) for t in range(args.trials)
             for case, policies in all_cases() if args.suite in (None, case["suite"])

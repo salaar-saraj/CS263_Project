@@ -5,7 +5,7 @@
   joint.gif     five kernels paying for compilation alone or together. An illustration:
                 compile costs are measured, equal NumPy time per kernel is assumed.
 
-Inputs: results/timeline/runs.jsonl and results/graph_aware/compile_costs.json.
+Inputs: timeline/runs.jsonl and graph_aware/compile_costs.json in results/, or in $RESULTS.
 """
 import argparse
 from pathlib import Path
@@ -15,7 +15,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 from PIL import Image
 from benchmarks.graph_aware import PROGRAMS, load_costs
-from benchmarks.timeline import load
+from benchmarks.timeline import RESULTS, load
 
 BLUE, ORANGE, GREEN, GRAY, INK, GRID = "#2A78D6", "#E2622E", "#178F68", "#8A8A84", "#2B2620", "#E3E1DC"
 NAMES = {"learned": ("Our runtime", "#000000"), "hand": ("Hand-picked", GREEN),
@@ -159,7 +159,7 @@ def main():
     parser.add_argument("--out-dir", type=Path, default=Path("docs/slides"))
     out = parser.parse_args().out_dir
     plt.rcParams.update(STYLE)
-    runs = load(Path("results/timeline/runs.jsonl"))
+    runs = load(RESULTS / "timeline/runs.jsonl")
     race(runs, out / "race.gif")
     decision(runs, out / "decision.gif")
     joint(load_costs()[0], out / "joint.gif")

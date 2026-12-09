@@ -113,6 +113,12 @@ Apple M5 machine, single-threaded, in foreground processes.
     call, 0.26–0.65 µs per timed call. A first set of 2,621 runs was discarded
     because the machine slept; the harness now detects this and stops.
 
+18. **Kernels that share compile work, a GNN layer, and million-node graphs** (added after
+    the in-class presentation).
+    *Done. `joint.py`, `benchmarks/graph_aware.py`, `benchmarks/timeline.py`. Deciding
+    together: 1.55× worst case, against 1.93× alone. GNN layer: 1.63×, against 2.91× for a
+    100-call counter. Million-node graphs remain the weak point: 3.4×.*
+
 ## Notes
 
 - Degree counting in CSR is a difference of row pointers, so NumPy stays best;

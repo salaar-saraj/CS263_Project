@@ -10,7 +10,7 @@ requires-python = ">=3.10"
 dependencies = ["numpy", "numba"]
 
 [project.optional-dependencies]
-dev = ["pytest"]
+dev = ["pytest", "scipy", "matplotlib"]  # everything the tests and benchmarks need
 plots = ["matplotlib"]
 features = ["scipy"]
 

@@ -1,0 +1,18 @@
+{
+  "timestamp": "2026-11-05T23:23:13.126214+00:00",
+  "python": "3.12.16",
+  "numpy": "2.5.4",
+  "numba": "0.68.1",
+  "platform": "macOS-26.5.1-arm64-arm-64bit",
+  "machine": "arm64",
+  "cpu_count": 10,
+  "cpu": "Apple M5",
+  "memory_bytes": "34359738368",
+  "git_commit": "d5e3c32a4684cdbc21271c2e3015023be725fd6f",
+  "thread_env": {
+    "OMP_NUM_THREADS": "1",
+    "OPENBLAS_NUM_THREADS": "1",
+    "MKL_NUM_THREADS": "1",
+    "NUMBA_NUM_THREADS": "1"
+  }
+}

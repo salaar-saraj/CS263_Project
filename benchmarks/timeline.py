@@ -12,11 +12,12 @@ is told in advance to use Numba for the messages and NumPy for the dense layer.
 """
 import argparse
 import json
+import os
 from collections import defaultdict
 from pathlib import Path
 from statistics import median
 from time import perf_counter
-from benchmarks.learned import MODEL, WIDTH, kernels, make_args, make_caller, run_cases
+from benchmarks.learned import WIDTH, kernels, make_args, make_caller, run_cases
 
 POLICIES = ("numpy", "jit", "hand", "counter-100", "learned")
 FIXED = ("numpy", "jit", "hand")
@@ -24,16 +25,16 @@ NODES = (1_000, 10_000)
 LAYERS = (10, 30, 100, 300, 1_000, 3_000)
 SHOWN = (10_000, 300)
 STEPS = 100
+RESULTS = Path(os.environ.get("RESULTS", "results"))
 
 
 def worker(r):
     import numpy as np
-    from graph_runtime.costmodel import CostModel
     nodes, layers = int(r["name"]), r["calls"]
     indptr, indices, x = make_args("edge", nodes, r["trial"])
     weights = np.random.default_rng(r["trial"]).random((WIDTH, WIDTH))
     expected = kernels("linear")["numpy"](kernels("edge")["numpy"](indptr, indices, x), weights)
-    caller = None if r["policy"] == "hand" else make_caller(r["policy"], CostModel.load(MODEL))
+    caller = None if r["policy"] == "hand" else make_caller(r["policy"], model=None)
     marks = []
     start = perf_counter()
     if caller:
@@ -113,7 +114,7 @@ def main():
     parser.add_argument("command", nargs="?", choices=("run", "plot"))
     parser.add_argument("--trials", type=int, default=5)
     parser.add_argument("--max-seconds", type=float, default=float("inf"))
-    parser.add_argument("--results", type=Path, default=Path("results/timeline"))
+    parser.add_argument("--results", type=Path, default=RESULTS / "timeline")
     parser.add_argument("--out-dir", type=Path, default=Path("docs/slides"))
     parser.add_argument("--worker")
     args = parser.parse_args()
