@@ -17,7 +17,7 @@ much earlier than alone. Illustration: compile costs are measured, equal time pe
 
 ![Demo 3: five kernels deciding alone need about 200 ms each, together 81 ms each](docs/slides/google_slides/joint_loop.gif)
 
-To run the real thing: `python demo_learned.py` (see [Quick start](#quick-start)).
+To run the real thing: `python demo_learned.py` (see [Build, deploy and reproduce](#build-deploy-and-reproduce)).
 
 ## Overview
 
@@ -25,25 +25,28 @@ CS 263 final project, Salaar Saraj. Numba makes graph kernels faster, but compil
 about 130 ms, and a program does not know how many calls are coming. This project measures
 when compiling pays off and provides a runtime that decides while the program runs.
 
-## Quick start
+## Build, deploy and reproduce
 
-Python 3.10 or newer (on macOS: `brew install python@3.12`).
+### 1. Build
+
+Needs Git and Python 3.10 or newer (on macOS: `brew install python@3.12`). No GPU or other
+services. Developed on macOS (Apple M5); not tested on Linux or Windows.
 
 ```sh
 git clone https://github.com/salaar-saraj/CS263_Project.git && cd CS263_Project
-python3.12 -m venv .venv && source .venv/bin/activate
+python3.12 -m venv .venv && source .venv/bin/activate   # or any Python 3.10+
 python -m pip install -e '.[dev]'
-python -m pytest            # 85 tests, a few seconds
-python demo_learned.py      # watch the runtime choose; press Enter to start each scene
-./reproduce.sh              # tests, demo and one trial of the main studies (about 5 min)
+python -m pytest            # expect: 85 passed
+python demo_learned.py      # live demo; press Enter to start each of the three scenes
 ```
 
-`./reproduce.sh full` runs five trials, as reported. `./reproduce.sh tables` measures
-nothing and rebuilds the main tables and animations from the measurements in `data/`.
-Absolute times depend on the machine; the ordering of the policies is what to compare.
-Single trials are noisy, so use a plugged-in, idle machine and `full` to compare numbers.
+### 2. Deploy: use the runtime in another project
 
-Using the runtime:
+It is a Python library, so deploying it means installing it:
+
+```sh
+python -m pip install "git+https://github.com/salaar-saraj/CS263_Project.git"
+```
 
 ```python
 from graph_runtime.graph import random_graph
@@ -57,6 +60,32 @@ aggregate = runtime.wrap(KERNELS["aggregate"]["numpy"], KERNELS["aggregate"]["ji
                          size=lambda indptr, indices, x: indptr.size + indices.size)
 out = aggregate(graph.indptr, graph.indices, features)  # picks a backend on every call
 ```
+
+### 3. Reproduce the results
+
+```sh
+./reproduce.sh tables   # under 1 min: rebuild the main tables and GIFs from data/, no measuring
+./reproduce.sh          # about 5 min: tests, demo, and one trial of the two main studies
+./reproduce.sh full     # about 15 min: the same with five trials, as reported
+```
+
+Tables are printed next to the reported worst cases. Figures go to `results/figures/`.
+To measure each main result separately:
+
+| Result | Commands | Time | Reported |
+|---|---|---|---|
+| GNN layer (demos 1 and 2) | `python -m benchmarks.timeline run`<br>`python -m benchmarks.timeline plot --out-dir results/figures` | 5 min | worst case 1.63× (`learned`), 2.91× (`counter-100`) |
+| Kernels deciding together (demo 3) | `python -m benchmarks.graph_aware calibrate`<br>`python -m benchmarks.graph_aware run --suite joint --trials 5`<br>`python -m benchmarks.graph_aware report` | 7 min | worst case 1.93× (`alone`), 1.55× (`joint`) |
+| Unknown and changing costs | `python -m benchmarks.learned calibrate`<br>`python -m benchmarks.learned run`<br>`python -m benchmarks.learned report` | 1 h or more | worst case 1.7× steady, 1.8× changing, 2.8× busy CPU |
+| Background compilation | `python -m graph_runtime.calibrate results/costmodel_quick.json`<br>`python -m benchmarks.pauses` | 1–2 min | longest pause about 130 ms (`ski`), 10–38 ms (`bgt-ski`) |
+
+The earlier experiments are under [All experiments](#all-experiments).
+
+**Getting comparable numbers.** Plug the machine in, close other programs and keep the lid open.
+Absolute times depend on the machine, so compare the ordering and rough size of the ratios.
+Single trials are noisy. Runs can be stopped and restarted: finished ones are kept. The reported
+"unknown and changing costs" numbers were measured at commit `1729c2f`, before a later change to
+how the runtime probes NumPy.
 
 ## What is new here
 
@@ -81,7 +110,7 @@ established techniques. Slides and script for the talk are in `docs/slides/`.
   end-to-end cases on unseen graphs, within 2% of hindsight on average.
 - Without knowing the call count in advance, a **ski-rental** policy (run NumPy
   until the extra time spent equals one compilation, then switch) stayed within
-  1.74× of the best fixed backend in every measured case. Its 2× bound assumes
+  1.81× of the best fixed backend in every measured case. Its 2× bound assumes
   exact costs; with the model's estimates the replayed worst case is 2.03×.
   Fixed call-count thresholds, a simplified version of tiered JITs' invocation
   counters, reached 46× (measured) and 990× (replayed).
@@ -131,7 +160,12 @@ It runs in one process (so JIT starts cold) and appends a row per backend to `--
 Totals for 1/10/100/1000 calls are prefix sums of a single cold call sequence, capped by
 `--budget` seconds. `demo.py` shows the earlier, calibrated runtime.
 
+Calibrate once before `pauses`, `structure`, `stream` and the online suite. `evaluate`,
+`sensitivity` and `plots` need the full sweep: run it, or use the included measurements with
+`cp -R data/. results/`.
+
 ```sh
+python -m graph_runtime.calibrate results/costmodel_quick.json   # about 10 s
 python -m benchmarks.sweep --grid quick      # ~30 s
 python -m benchmarks.sweep --grid full       # V up to 1e6, E/V in {2,10,50}, 5 trials
 python -m benchmarks.summarize results/sweep_full/results.csv
