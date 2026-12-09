@@ -1,10 +1,29 @@
 # When to Compile: cost-aware JIT decisions for Python graph kernels
 
+## Demo
+
+**Demo 1: the race.** Five policies compute 1,000 graph neural network layers. Replay of
+measured runs, slowed 3×. "Hand-picked" was told the best backend for each kernel in advance.
+
+![Demo 1: five policies race to compute 1,000 layers; our runtime takes 0.78 s, always NumPy 4.40 s](docs/slides/google_slides/race_loop.gif)
+
+**Demo 2: the decision.** Our runtime starts on NumPy, then compiles only the edge messages
+at around layer 36 and leaves the matrix multiplication on NumPy. Replay of measured runs.
+
+![Demo 2: total time over 300 layers, with the moment our runtime compiles](docs/slides/google_slides/decision_loop.gif)
+
+**Demo 3: splitting the compile cost.** Kernels that share compile work can pay for it together,
+much earlier than alone. Illustration: compile costs are measured, equal time per kernel is assumed.
+
+![Demo 3: five kernels deciding alone need about 200 ms each, together 81 ms each](docs/slides/google_slides/joint_loop.gif)
+
+To run the real thing: `python demo_learned.py` (see [Quick start](#quick-start)).
+
+## Overview
+
 CS 263 final project, Salaar Saraj. Numba makes graph kernels faster, but compiling costs
 about 130 ms, and a program does not know how many calls are coming. This project measures
 when compiling pays off and provides a runtime that decides while the program runs.
-
-![Five policies computing 1,000 GNN layers, replayed 3x slower](docs/slides/race.gif)
 
 ## Quick start
 
